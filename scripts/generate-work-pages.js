@@ -46,7 +46,7 @@ function buildWorkMeta(work, title, image) {
     .join("。");
   const description = details ? `${title}。${details}`.slice(0, 150) : `${title}。米鵜めえの作品詳細。`;
   return `  <!-- site-meta:start -->
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.png" type="image/png" sizes="192x192">
   <meta name="description" content="${escapeHtml(description)}">
   <link rel="canonical" href="${escapeHtml(canonical)}">
   <meta property="og:locale" content="ja_JP">

@@ -49,7 +49,7 @@
 - canonicalとOGPの基準URLは `https://komeueme-website.pages.dev` とし、独自ドメイン導入時は生成スクリプト内の基準URLも同時に変更する
 - トップページの検索結果用タイトルは「米鵜めえ｜木版画作家・公式ポートフォリオ」を基準とし、`scripts/apply-site-meta.js` のdescription・OGP・`WebSite`/`Person`構造化データと `i18n.js` のページタイトルを一致させる
 - 全ページのフッターから `privacy.html` へ移動できる導線を維持する。プライバシーページにはGoogleフォーム、Mailchimp、BASE、アクセスログ、情報の利用目的・保管・削除・連絡先を記載する
-- faviconはルートの `favicon.svg` を使用し、`scripts/apply-site-meta.js` と作品ページ生成スクリプトの両方で全HTMLへ静的に出力する
+- faviconはルートの `favicon.png` を使用し、`scripts/apply-site-meta.js` と作品ページ生成スクリプトの両方で全HTMLへ静的に出力する
 - `robots.txt` は全ページを許可し、`sitemap.xml` を案内する。サイト構成変更後は `node scripts/generate-sitemap.js` を実行する。`404.html` とリダイレクト専用ページはサイトマップへ含めない
 - 公開日更新、メタ情報、サイトマップの更新漏れ防止には `.githooks/pre-commit` を使う。新しい作業環境では `node scripts/install-git-hooks.js` を一度実行して有効化する
 - 下位カテゴリを持つカテゴリ（版画/デジタル/漫画）は、全ページのヘッダーで同じドロップダウン構造を維持し、各カテゴリページの `intro` 内に控えめな下位カテゴリ導線を置く

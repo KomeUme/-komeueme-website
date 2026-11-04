@@ -85,7 +85,7 @@ function buildMeta(file, title, description, image) {
     })}</script>`
     : "";
   return `  <!-- site-meta:start -->
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.png" type="image/png" sizes="192x192">
   <meta name="description" content="${escapeAttribute(description)}">
   <link rel="canonical" href="${escapeAttribute(canonical)}">
   <meta property="og:locale" content="ja_JP">
