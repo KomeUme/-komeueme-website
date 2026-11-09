@@ -178,3 +178,7 @@
 - 一覧の技法と制作年は別々の行へ表示する。行内の技法ブロック高さも横並びカードで共有し、制作年の開始位置を揃える。Selected Worksの横スクロール表示はモバイル2列ルールの対象外とする。
 
 - Selected Worksのカード最小幅はPC440px、画像枠高は520px。520px以下ではカード幅を従来の約2倍（表示領域の約80%）、画像枠高を344pxとし、手動横スクロールと画像全体表示を維持する。
+
+- Copper and manga galleries use shared gallery layout rules: no category-specific grid spans, fixed image heights, cropping, or caption heights. Mobile stays two columns; image containment and portfolio-caption alignment match other categories. This supersedes older manga cropping rules.
+
+- Home rollback (November 9): index.html uses the November 4 layout, the latest version as of November 8. Keep the introduction and featured hero, omit the process-video placeholder, and use the shared subtle orange gradient background and original Selected Works sizes (220px/260px desktop, 172px mobile). Do not apply the new hover scaling to home. Other pages retain their latest gallery and background changes.

@@ -1887,18 +1887,7 @@ main {
   text-align: left;
 }
 
-.gallery-grid[data-gallery="manga-4koma"][data-gallery-layout="compact"] .work-image-link {
-  overflow: hidden;
-}
 
-.gallery-grid[data-gallery="manga-4koma"][data-gallery-layout="compact"] .work-image-link img {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  object-fit: cover;
-  object-position: top center;
-}
 
 .work:hover img {
   opacity: .88;
@@ -2482,57 +2471,13 @@ main {
     grid-column: span 3;
   }
 
-  .gallery-grid[data-gallery="hanga-copper"][data-gallery-layout="compact"] .work.is-wide-landscape {
-    grid-column: span 3;
-  }
 
-  .gallery-grid[data-gallery="hanga-copper"][data-gallery-layout="compact"] .work.is-wide-landscape .work-image-link {
-    --wide-landscape-block-pad: 22px;
-    --wide-landscape-inline-pad: clamp(22px, 3.6vw, 48px);
-    aspect-ratio: 1.5;
-    padding: var(--wide-landscape-block-pad) var(--wide-landscape-inline-pad);
-  }
 
-  .gallery-grid[data-gallery="hanga-copper"][data-gallery-layout="compact"] .work.is-wide-landscape .work-image-link img {
-    inset: var(--wide-landscape-block-pad) var(--wide-landscape-inline-pad);
-    width: calc(100% - (var(--wide-landscape-inline-pad) * 2));
-    height: calc(100% - (var(--wide-landscape-block-pad) * 2));
-  }
 
-  .gallery-grid[data-gallery="manga-4koma"][data-gallery-layout="compact"] .work-image-link,
-  .gallery-grid[data-gallery="manga-story"][data-gallery-layout="compact"] .work-image-link {
-    height: 360px;
-    aspect-ratio: auto;
-  }
 
-  .gallery-grid[data-gallery="manga-4koma"][data-gallery-layout="compact"] .work-image-link img,
-  .gallery-grid[data-gallery="manga-story"][data-gallery-layout="compact"] .work-image-link img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    max-height: none;
-    object-fit: cover;
-    object-position: top center;
-  }
 
-  .gallery-grid[data-gallery="manga-4koma"][data-gallery-layout="compact"] .work,
-  .gallery-grid[data-gallery="manga-story"][data-gallery-layout="compact"] .work {
-    grid-template-rows: auto 44px;
-  }
 
-  .gallery-grid[data-gallery="manga-4koma"][data-gallery-layout="compact"] .caption,
-  .gallery-grid[data-gallery="manga-story"][data-gallery-layout="compact"] .caption {
-    height: 44px;
-    min-height: 44px;
-    grid-template-rows: 44px;
-  }
 
-  .gallery-grid[data-gallery="manga-4koma"][data-gallery-layout="compact"] .caption-meta-list,
-  .gallery-grid[data-gallery="manga-story"][data-gallery-layout="compact"] .caption-meta-list {
-    display: none;
-  }
 }
 
 .section-title {
@@ -3890,28 +3835,9 @@ footer {
     grid-column: span 3;
   }
 
-  .gallery-grid[data-gallery="hanga-copper"][data-gallery-layout="compact"] .work.is-wide-landscape {
-    grid-column: span 3;
-  }
 
-  .gallery-grid[data-gallery="manga-4koma"][data-gallery-layout="compact"] .work.is-extreme-portrait,
-  .gallery-grid[data-gallery="manga-4koma"][data-gallery-layout="compact"] .work.is-wide-landscape,
-  .gallery-grid[data-gallery="manga-4koma"][data-gallery-layout="compact"] .work.is-extreme-landscape {
-    grid-column: span 2;
-  }
 
-  .gallery-grid[data-gallery="hanga-copper"][data-gallery-layout="compact"] .work.is-wide-landscape .work-image-link {
-    --wide-landscape-block-pad: 8px;
-    --wide-landscape-inline-pad: clamp(10px, 4vw, 22px);
-    aspect-ratio: 1.5;
-    padding: var(--wide-landscape-block-pad) var(--wide-landscape-inline-pad);
-  }
 
-  .gallery-grid[data-gallery="hanga-copper"][data-gallery-layout="compact"] .work.is-wide-landscape .work-image-link img {
-    inset: var(--wide-landscape-block-pad) var(--wide-landscape-inline-pad);
-    width: calc(100% - (var(--wide-landscape-inline-pad) * 2));
-    height: calc(100% - (var(--wide-landscape-block-pad) * 2));
-  }
 
   .gallery-grid[data-gallery-layout="compact"] .work-image-link {
     position: relative;
@@ -3958,28 +3884,8 @@ footer {
     object-fit: contain;
   }
 
-  .gallery-grid[data-gallery="manga-4koma"][data-gallery-layout="compact"] .work-image-link {
-    position: relative;
-    height: auto;
-    aspect-ratio: 1;
-    overflow: hidden;
-  }
 
-  .gallery-grid[data-gallery="manga-4koma"][data-gallery-layout="compact"] .work,
-  .gallery-grid[data-gallery="manga-4koma"][data-gallery-layout="compact"] .work-image-link {
-    min-width: 0;
-  }
 
-  .gallery-grid[data-gallery="manga-4koma"][data-gallery-layout="compact"] .work-image-link img {
-    position: absolute;
-    inset: 5px;
-    width: calc(100% - 10px);
-    height: calc(100% - 10px);
-    max-width: none;
-    max-height: none;
-    object-fit: cover;
-    object-position: top center;
-  }
 
   .gallery-grid[data-gallery-layout="compact"] .caption {
     display: block;
@@ -4012,40 +3918,8 @@ footer {
     display: none;
   }
 
-  .gallery-grid[data-gallery="manga-4koma"][data-gallery-layout="compact"] .caption,
-  .gallery-grid[data-gallery="manga-story"][data-gallery-layout="compact"] .caption {
-    display: block;
-    min-height: 0;
-    height: 34px;
-    margin-top: 7px;
-    padding-top: 0;
-    border-top: 0;
-    text-align: center;
-  }
 
-  .gallery-grid[data-gallery="manga-4koma"][data-gallery-layout="compact"] .caption-title,
-  .gallery-grid[data-gallery="manga-story"][data-gallery-layout="compact"] .caption-title {
-    display: -webkit-box;
-    margin: 0;
-    color: #555c68;
-    font-size: 11px;
-    font-weight: 400;
-    line-height: 1.35;
-    letter-spacing: 0;
-    overflow: hidden;
-    overflow-wrap: anywhere;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-  }
 
-  .gallery-grid[data-gallery="manga-4koma"][data-gallery-layout="compact"] .caption-heading,
-  .gallery-grid[data-gallery="manga-story"][data-gallery-layout="compact"] .caption-heading {
-    height: auto;
-    min-height: 20px;
-    max-height: 34px;
-    align-self: start;
-    margin: 0;
-  }
 
   .gallery-grid[data-gallery-layout="compact"] .caption-meta-list,
   .gallery-grid[data-gallery-layout="compact"] .caption-text,
@@ -4639,5 +4513,24 @@ footer {
   }
   .gallery-grid[data-gallery]:not([data-gallery-id="top-selected"]) .work {
     grid-column: span 1;
+  }
+}
+
+/* Restore the home presentation used before the November 9 redesign only. */
+.home-restored .top-selected .gallery-grid.top-selected-row {
+  grid-auto-columns: minmax(220px, 1fr);
+  --top-selected-frame-size: 260px;
+}
+.home-restored .top-selected-link img,
+.home-restored .top-hero-image-link img,
+.home-restored :is(.top-link-card, .artwork-inquiry-link, .newsletter-signup summary,
+    .button, .button-load-more-inline, .button-copy-inline,
+    .gallery-sort-button, .newsletter-fields button) {
+  scale: 1 !important;
+}
+@media (max-width: 520px) {
+  .home-restored .top-selected .gallery-grid.top-selected-row {
+    --top-selected-frame-size: 172px;
+    grid-auto-columns: calc((100% - (var(--selected-mobile-gap) * 2)) / 2.5);
   }
 }
