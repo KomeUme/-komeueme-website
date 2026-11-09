@@ -42,7 +42,7 @@ body {
   color: var(--ink);
   font-family: "Helvetica Neue", Arial, "Hiragino Sans", "Yu Gothic", sans-serif;
   line-height: 1.7;
-  background-image: linear-gradient(180deg, #e8f1f4 0, #f0f5f5 340px, var(--paper) 850px);
+  background-image: linear-gradient(180deg, #f4e8dd 0, #f6f0e9 340px, var(--paper) 850px);
   background-repeat: no-repeat;
 }
 
@@ -4544,9 +4544,9 @@ footer {
   }
 }
 
-/* The film placeholder uses the same cool palette as the shared page background. */
+/* The film placeholder uses the same warm palette as the shared page background. */
 .top-video-slot {
-  background: linear-gradient(135deg, #edf5f7, #d5e7ed);
+  background: linear-gradient(135deg, #faf5ef, #efe1d3);
 }
 
 /* Portfolio metadata follows the visual hierarchy of the shop cards. */
@@ -4625,4 +4625,19 @@ footer {
 }
 .gallery-grid[data-gallery] .portfolio-caption .caption-meta-list {
   grid-template-rows: minmax(var(--portfolio-size-height, 1.4em), auto) auto;
+}
+
+.selected-shop-link { display: block; width: fit-content; margin: 18px auto 0; color: #858b94; font-size: 11px; border-bottom: 1px solid #cdd1d5; }
+
+.gallery-grid[data-gallery] .portfolio-caption .caption-meta-list {
+  grid-template-rows: minmax(var(--portfolio-size-height, 1.4em), auto) minmax(var(--portfolio-technique-height, 1.4em), auto) auto;
+}
+@media (max-width: 760px) {
+  .gallery-grid[data-gallery]:not([data-gallery-id="top-selected"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 16px;
+  }
+  .gallery-grid[data-gallery]:not([data-gallery-id="top-selected"]) .work {
+    grid-column: span 1;
+  }
 }

@@ -1729,7 +1729,8 @@ function renderGalleryWorkCard(work, orderedIds) {
           </div>
           <div class="caption-meta-list">
             <p class="portfolio-size">${size ? `<span class="sr-only">${escapeHtml(uiT("cap_size", "サイズ"))} </span>${escapeHtml(size)}` : ""}</p>
-            <p class="portfolio-production">${escapeHtml([technique, year].filter(Boolean).join(" · "))}</p>
+            <p class="portfolio-production portfolio-technique">${escapeHtml(technique)}</p>
+            <p class="portfolio-production portfolio-year">${escapeHtml(year)}</p>
           </div>
           <p class="caption-text">${escapeHtml(withFallback(caption))}</p>
           <button class="caption-toggle" type="button" hidden>${escapeHtml(uiT("caption_more", "続きを読む"))}</button>
@@ -2121,7 +2122,7 @@ function alignPortfolioRows() {
     gallery._stopPortfolioAlignment?.();
     let frame = 0;
     let previousWidth = -1;
-    const properties = ['--portfolio-image-height', '--portfolio-title-height', '--portfolio-size-height'];
+    const properties = ['--portfolio-image-height', '--portfolio-title-height', '--portfolio-size-height', '--portfolio-technique-height'];
     const align = () => {
       const cards = [...gallery.querySelectorAll('.work')].filter((card) => card.querySelector('.portfolio-caption'));
       cards.forEach((card) => properties.forEach((property) => card.style.removeProperty(property)));
@@ -2132,7 +2133,7 @@ function alignPortfolioRows() {
         rows.get(top).push(card);
       });
       rows.forEach((row) => {
-        const selectors = ['.work-image-link', '.caption-heading', '.portfolio-size'];
+        const selectors = ['.work-image-link', '.caption-heading', '.portfolio-size', '.portfolio-technique'];
         const heights = selectors.map((selector) => Math.max(...row.map((card) => card.querySelector(selector)?.getBoundingClientRect().height || 0)));
         row.forEach((card) => properties.forEach((property, index) => card.style.setProperty(property, `${Math.ceil(heights[index])}px`)));
       });
