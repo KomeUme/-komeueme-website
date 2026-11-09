@@ -1019,7 +1019,7 @@ main {
   display: grid;
   grid-template-columns: none;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(220px, 1fr);
+  grid-auto-columns: minmax(440px, 1fr);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   padding-bottom: 8px;
@@ -1061,8 +1061,8 @@ main {
   align-items: center;
   justify-content: center;
   width: 100%;
-  flex: 0 0 var(--top-selected-frame-size, 260px);
-  height: var(--top-selected-frame-size, 260px);
+  flex: 0 0 var(--top-selected-frame-size, 520px);
+  height: var(--top-selected-frame-size, 520px);
   padding: 8px;
   background: rgba(255, 255, 255, 0.84);
   border-radius: 8px;
@@ -4468,9 +4468,9 @@ footer {
 
   .top-selected .gallery-grid.top-selected-row {
     --selected-mobile-gap: 12px;
-    --top-selected-frame-size: 172px;
+    --top-selected-frame-size: 344px;
     gap: var(--selected-mobile-gap);
-    grid-auto-columns: calc((100% - (var(--selected-mobile-gap) * 2)) / 2.5);
+    grid-auto-columns: calc((100% - (var(--selected-mobile-gap) * 2)) / 1.25);
     padding-right: 18px;
     position: relative;
     overflow-x: auto;
