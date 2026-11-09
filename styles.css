@@ -42,9 +42,8 @@ body {
   color: var(--ink);
   font-family: "Helvetica Neue", Arial, "Hiragino Sans", "Yu Gothic", sans-serif;
   line-height: 1.7;
-  background-image:
-    radial-gradient(circle at 20% 12%, rgba(0, 0, 0, 0.03), transparent 38%),
-    radial-gradient(circle at 82% 90%, rgba(0, 0, 0, 0.025), transparent 42%);
+  background-image: linear-gradient(180deg, #e8f1f4 0, #f0f5f5 340px, var(--paper) 850px);
+  background-repeat: no-repeat;
 }
 
 a {
@@ -365,6 +364,88 @@ main {
   letter-spacing: 0.08em;
 }
 
+/* Keep the opening film independent of the portfolio's two-column hero. */
+.top-home {
+  max-width: none;
+  padding: 20px 0 86px;
+}
+
+.top-content-wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.top-opening {
+  margin-bottom: clamp(32px, 5vw, 72px);
+}
+
+.top-opening .top-name-block {
+  max-width: 1180px;
+  margin: 6px auto 24px;
+  padding: 0 20px;
+}
+
+.top-video-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  max-width: 1040px;
+  width: calc(100% - 40px);
+  margin: 0 auto;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid #d5d7dc;
+  background: linear-gradient(135deg, rgba(247, 248, 246, 0.92), rgba(255, 255, 255, 0.68));
+}
+
+.top-video-slot video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 760px) {
+  .top-video-slot {
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+}
+
+.top-video-slot::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgba(190, 194, 201, 0.7);
+  pointer-events: none;
+}
+
+.top-video-slot-placeholder {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  color: #727983;
+  text-align: center;
+}
+
+.top-video-slot-label {
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Times New Roman", serif;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+}
+
+.top-video-slot-note {
+  color: #999ea5;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
 .top-intro-block {
   position: relative;
   margin-top: 8px;
@@ -380,7 +461,8 @@ main {
   border-top: 1px solid #cfd2d8;
 }
 
-.top-hero h1 {
+.top-hero h1,
+.top-opening h1 {
   margin: 0;
   font-family: "Didot", "Bodoni 72", "Times New Roman", "Hiragino Mincho ProN", "Yu Mincho", serif;
   font-size: clamp(43px, 4.7vw, 54px);
@@ -3138,6 +3220,28 @@ footer {
   margin-top: 14px;
 }
 
+.profile-accordion-body .profile-history-entry {
+  display: grid;
+  grid-template-columns: 8em minmax(0, 1fr);
+  column-gap: 1em;
+  align-items: baseline;
+}
+
+.profile-history-date {
+  white-space: nowrap;
+}
+
+.profile-history-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+  .profile-accordion-body .profile-history-entry {
+    column-gap: 0.65em;
+  }
+}
+
 @media (max-width: 768px) {
   .auto-translation-notice {
     top: 42px;
@@ -4211,7 +4315,8 @@ footer {
     font-size: 24px;
   }
 
-  .top-hero h1 {
+  .top-hero h1,
+.top-opening h1 {
     font-size: clamp(25px, 7vw, 34px);
   }
 
@@ -4392,4 +4497,132 @@ footer {
     font-size: 11px;
     line-height: 1;
   }
+}
+
+@media (min-width: 761px) {
+  .top-opening .top-name-block { text-align: center; }
+}
+
+/* Fine-pointer feedback only; image zoom stays inside its existing frame. */
+@media (hover: hover) and (pointer: fine) {
+  .top-selected-link img {
+    transition: scale 180ms ease-out;
+  }
+  .top-selected-link:hover img,
+  .top-selected-link:focus-visible img {
+    scale: 1.03;
+  }
+
+  :is(.top-link-card, .artwork-inquiry-link, .newsletter-signup summary,
+      .button, .button-load-more-inline, .button-copy-inline,
+      .gallery-sort-button, .newsletter-fields button) {
+    transition: scale 180ms ease-out, background-color 160ms ease,
+                border-color 160ms ease, color 160ms ease;
+  }
+  :is(.top-link-card, .artwork-inquiry-link, .newsletter-signup summary):is(:hover, :focus-visible) {
+    scale: 1.01;
+  }
+  :is(.button, .button-load-more-inline, .button-copy-inline,
+      .gallery-sort-button, .newsletter-fields button):not(:disabled):not(.disabled):not([aria-disabled="true"]):is(:hover, :focus-visible) {
+    scale: 1.025;
+  }
+}
+
+.top-selected-link:focus-visible,
+.top-link-card:focus-visible {
+  outline: 1px solid #8f98a4;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-selected-link img,
+  :is(.top-link-card, .artwork-inquiry-link, .newsletter-signup summary,
+      .button, .button-load-more-inline, .button-copy-inline,
+      .gallery-sort-button, .newsletter-fields button) {
+    scale: 1 !important;
+    transition: none !important;
+  }
+}
+
+/* The film placeholder uses the same cool palette as the shared page background. */
+.top-video-slot {
+  background: linear-gradient(135deg, #edf5f7, #d5e7ed);
+}
+
+/* Portfolio metadata follows the visual hierarchy of the shop cards. */
+.gallery-grid[data-gallery] .portfolio-caption {
+  display: grid;
+  grid-template-rows: minmax(2.9em, auto) auto;
+  align-content: start;
+  gap: 5px;
+  height: auto;
+  min-height: 0;
+  margin-top: 9px;
+  padding-top: 0;
+  border-top: 0;
+  text-align: left;
+}
+.gallery-grid[data-gallery] .portfolio-caption .caption-heading {
+  display: grid;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  align-self: start;
+}
+.gallery-grid[data-gallery] .portfolio-caption .caption-title {
+  display: block;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  color: #555c66;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+}
+.gallery-grid[data-gallery] .portfolio-caption .caption-meta-list {
+  display: grid !important;
+  gap: 7px;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  margin: 0;
+}
+.gallery-grid[data-gallery] .portfolio-caption .caption-meta-list::after { display: none; }
+.portfolio-size, .portfolio-production { margin: 0; overflow-wrap: anywhere; line-height: 1.4; }
+.portfolio-size { color: #a0a5ad; font-size: 10px; font-variant-numeric: tabular-nums; }
+.portfolio-production { color: #858b94; font-size: 11px; }
+@media (max-width: 760px) {
+  .gallery-grid[data-gallery] .portfolio-caption { grid-template-rows: minmax(2.7em, auto) auto; gap: 4px; }
+  .gallery-grid[data-gallery] .portfolio-caption .caption-title { font-size: 11px; line-height: 1.35; }
+  .portfolio-size { font-size: 9.5px; }
+  .portfolio-production { font-size: 10px; }
+}
+
+.gallery-grid[data-gallery][data-gallery-layout="compact"] .work {
+  grid-template-rows: auto auto;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .top-hero-image-link img { transition: scale 180ms ease-out; }
+  .top-hero-image-link:is(:hover, :focus-visible) img { scale: 1.03; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .top-hero-image-link img { scale: 1 !important; transition: none !important; }
+}
+.top-hero-image-link { overflow: hidden; }
+
+/* Row measurements align the image, title and metadata blocks without clipping text. */
+.gallery-grid[data-gallery][data-gallery-layout="compact"] .work {
+  align-content: start;
+}
+.gallery-grid[data-gallery][data-gallery-layout="compact"] .work .work-image-link {
+  min-height: var(--portfolio-image-height, 0px);
+}
+.gallery-grid[data-gallery] .portfolio-caption {
+  grid-template-rows: minmax(var(--portfolio-title-height, 2.9em), auto) auto;
+}
+.gallery-grid[data-gallery] .portfolio-caption .caption-meta-list {
+  grid-template-rows: minmax(var(--portfolio-size-height, 1.4em), auto) auto;
 }

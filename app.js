@@ -1722,15 +1722,14 @@ function renderGalleryWorkCard(work, orderedIds) {
         <a class="work-image-link js-work-link" href="${escapeHtml(detailPath)}" data-work-id="${escapeHtml(work.id)}" data-work-page="${escapeHtml(detailPath)}" data-work-detail-link="true">
           ${getResponsiveListImageMarkup(listImage, title, ' loading="lazy"')}
         </a>
-        <div class="caption">
+        <div class="caption portfolio-caption">
           <div class="caption-heading">
             <h3 class="caption-title">${escapeHtml(title)}</h3>
             ${hasVideo ? `<span class="work-video-badge" aria-label="${escapeHtml(videoLabel)}" title="${escapeHtml(videoLabel)}">VIDEO</span>` : ""}
           </div>
           <div class="caption-meta-list">
-            <p class="caption-meta"><span>${escapeHtml(uiT("cap_year", "制作年"))}</span><span>${escapeHtml(withFallback(year))}</span></p>
-            <p class="caption-meta"><span>${escapeHtml(uiT("cap_technique", "技法"))}</span><span>${escapeHtml(withFallback(technique))}</span></p>
-            <p class="caption-meta"><span>${escapeHtml(uiT("cap_size", "サイズ"))}</span><span>${escapeHtml(withFallback(size))}</span></p>
+            <p class="portfolio-size">${size ? `<span class="sr-only">${escapeHtml(uiT("cap_size", "サイズ"))} </span>${escapeHtml(size)}` : ""}</p>
+            <p class="portfolio-production">${escapeHtml([technique, year].filter(Boolean).join(" · "))}</p>
           </div>
           <p class="caption-text">${escapeHtml(withFallback(caption))}</p>
           <button class="caption-toggle" type="button" hidden>${escapeHtml(uiT("caption_more", "続きを読む"))}</button>
@@ -2117,6 +2116,45 @@ function renderFeatureImages() {
   });
 }
 
+function alignPortfolioRows() {
+  document.querySelectorAll('.gallery-grid[data-gallery]:not([data-gallery-id="top-selected"])').forEach((gallery) => {
+    gallery._stopPortfolioAlignment?.();
+    let frame = 0;
+    let previousWidth = -1;
+    const properties = ['--portfolio-image-height', '--portfolio-title-height', '--portfolio-size-height'];
+    const align = () => {
+      const cards = [...gallery.querySelectorAll('.work')].filter((card) => card.querySelector('.portfolio-caption'));
+      cards.forEach((card) => properties.forEach((property) => card.style.removeProperty(property)));
+      const rows = new Map();
+      cards.forEach((card) => {
+        const top = Math.round(card.getBoundingClientRect().top);
+        if (!rows.has(top)) rows.set(top, []);
+        rows.get(top).push(card);
+      });
+      rows.forEach((row) => {
+        const selectors = ['.work-image-link', '.caption-heading', '.portfolio-size'];
+        const heights = selectors.map((selector) => Math.max(...row.map((card) => card.querySelector(selector)?.getBoundingClientRect().height || 0)));
+        row.forEach((card) => properties.forEach((property, index) => card.style.setProperty(property, `${Math.ceil(heights[index])}px`)));
+      });
+    };
+    const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(align); };
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width === previousWidth) return;
+      previousWidth = entry.contentRect.width;
+      schedule();
+    });
+    observer.observe(gallery);
+    gallery.addEventListener('load', schedule, true);
+    document.fonts?.ready.then(() => { if (gallery.isConnected) schedule(); });
+    schedule();
+    gallery._stopPortfolioAlignment = () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      gallery.removeEventListener('load', schedule, true);
+    };
+  });
+}
+
 function renderGallery() {
   const galleries = document.querySelectorAll("[data-gallery]");
   if (!galleries.length) return;
@@ -2288,6 +2326,7 @@ function renderGallery() {
   });
 
   applyImageOrientationClasses();
+  alignPortfolioRows();
   attachCaptionToggles();
   attachGalleryViewer();
   attachWorkDetailLinkMemory();

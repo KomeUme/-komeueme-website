@@ -61,7 +61,8 @@ def load_data() -> dict:
 
 def render_entries(entries: list[dict]) -> str:
     return "\n".join(
-        f"        <p>{html.escape(entry['date'])}　{html.escape(entry['text'])}</p>"
+        f'        <p class="profile-history-entry"><span class="profile-history-date">{html.escape(entry["date"])}</span>'
+        f'<span class="profile-history-text">{html.escape(entry["text"])}</span></p>'
         for entry in entries
     )
 
