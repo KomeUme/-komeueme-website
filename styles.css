@@ -2,7 +2,7 @@
   --ink: #101014;
   --soft: #4f535c;
   --line: #d9d9de;
-  --paper: #f7f7f5;
+  --paper: #f5f5f5;
   --pale: #ecece9;
   --scrollbar-thumb: #8f98a4;
   --scrollbar-thumb-hover: #7f8994;
@@ -42,8 +42,7 @@ body {
   color: var(--ink);
   font-family: "Helvetica Neue", Arial, "Hiragino Sans", "Yu Gothic", sans-serif;
   line-height: 1.7;
-  background-image: linear-gradient(180deg, #f4e8dd 0, #f6f0e9 340px, var(--paper) 850px);
-  background-repeat: no-repeat;
+  background-image: none;
 }
 
 a {
@@ -4418,9 +4417,9 @@ footer {
   }
 }
 
-/* The film placeholder uses the same warm palette as the shared page background. */
+/* Keep the unused film placeholder consistent with the neutral page background. */
 .top-video-slot {
-  background: linear-gradient(135deg, #faf5ef, #efe1d3);
+  background: var(--paper);
 }
 
 /* Portfolio metadata follows the visual hierarchy of the shop cards. */
@@ -4534,3 +4533,15 @@ footer {
     grid-auto-columns: calc((100% - (var(--selected-mobile-gap) * 2)) / 2.5);
   }
 }
+
+.gallery-next-category {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #8d949d;
+}
+.gallery-next-category .artwork-inquiry-arrow { width: auto; flex: 0 0 auto; color: inherit; }
+.gallery-next-category .artwork-inquiry-arrow::before { transform: none; font-size: 15px; }
+.gallery-next-category:hover,
+.gallery-next-category:focus-visible { border-color: #aeb4bd; background: #fafafa; color: #747c86; }
+.gallery-next-category:focus-visible { outline: 1px solid #8f98a4; outline-offset: 3px; }

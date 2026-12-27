@@ -26,10 +26,12 @@ const I18N = {
     nav_manga_story: "ストーリー",
     nav_about: "About",
     nav_profile: "Profile",
-    nav_shop: "販売",
+    pagination_next_category: "次のカテゴリー：",
+    nav_shop: "ショップ",
+    base_shop_label: "BASEショップへ（外部サイト）",
     shop_contact: "販売",
     selected_works: "Selected Works",
-    top_shop_link: "販売中の作品を見る →",
+    top_shop_link: "BASEショップへ ↗",
     current_news_label: "お知らせ",
     current_news_empty: "現在お知らせはございません。",
     page_title_news: "お知らせ | Kome Ume",
@@ -76,7 +78,7 @@ const I18N = {
     profile_cv_pdf: "作家略歴（PDF）",
     profile_history_body_updated: "2026.11.09",
     site_updated_label: "サイト更新日",
-    site_updated_date: "2026.11.09",
+    site_updated_date: "2026.12.27",
     profile_edu_title: "学歴",
     profile_award_title: "受賞歴",
     profile_exhibition_title: "展示歴",
@@ -232,10 +234,12 @@ const I18N = {
     nav_manga_story: "Story Manga",
     nav_about: "About",
     nav_profile: "Profile",
+    pagination_next_category: "Next category: ",
     nav_shop: "Shop",
+    base_shop_label: "Visit BASE shop (external site)",
     shop_contact: "Shop",
     selected_works: "Selected Works",
-    top_shop_link: "View available works →",
+    top_shop_link: "Visit BASE shop ↗",
     current_news_label: "News",
     current_news_empty: "There are currently no announcements.",
     page_title_news: "News | Kome Ume",
@@ -282,7 +286,7 @@ const I18N = {
     profile_cv_pdf: "Artist CV (PDF, Japanese)",
     profile_history_body_updated: "2026.11.09",
     site_updated_label: "Site updated",
-    site_updated_date: "2026.11.09",
+    site_updated_date: "2026.12.27",
     profile_edu_title: "Education",
     profile_award_title: "Awards",
     profile_exhibition_title: "Exhibitions",
@@ -482,6 +486,10 @@ function applyLang(lang) {
   document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
     const key = el.dataset.i18nPlaceholder;
     if (dict[key]) el.setAttribute("placeholder", dict[key]);
+  });
+  document.querySelectorAll('[data-i18n-aria-label]').forEach((element) => {
+    const label = dict[element.dataset.i18nAriaLabel];
+    if (label) element.setAttribute('aria-label', label);
   });
   document.querySelectorAll("[data-i18n-alt]").forEach((el) => {
     const key = el.dataset.i18nAlt;

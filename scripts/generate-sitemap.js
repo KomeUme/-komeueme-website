@@ -4,7 +4,7 @@ const path = require("path");
 
 const root = path.resolve(__dirname, "..");
 const siteUrl = "https://komeueme-website.pages.dev";
-const excluded = new Set(["404.html", "manga.html"]);
+const excluded = new Set(["404.html", "manga.html", "shop.html", "shop-print.html", "shop-digital.html"]);
 
 function escapeXml(value) {
   return String(value)
@@ -28,6 +28,7 @@ function main() {
   const lastmod = formatDate(new Date());
   const files = fs.readdirSync(root)
     .filter((file) => file.endsWith(".html") && !excluded.has(file) && !/^google.+\.html$/i.test(file))
+    .filter((file) => !/<meta name="robots" content="noindex, follow">/.test(fs.readFileSync(path.join(root, file), "utf8")))
     .sort((a, b) => {
       if (a === "index.html") return -1;
       if (b === "index.html") return 1;

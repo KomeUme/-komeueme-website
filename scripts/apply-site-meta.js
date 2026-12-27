@@ -122,9 +122,11 @@ function main() {
   const works = loadWorks();
   const files = fs.readdirSync(root).filter((file) => file.endsWith(".html"));
   for (const file of files) {
+    if (["shop.html", "shop-print.html", "shop-digital.html"].includes(file)) continue;
     const filePath = path.join(root, file);
     const [title, description, image] = getMeta(file, works);
     let html = fs.readFileSync(filePath, "utf8");
+    if (/<meta name="robots" content="noindex, follow">/.test(html)) continue;
     html = applyMeta(html, buildMeta(file, title, description, image));
     html = applyFooter(html);
     fs.writeFileSync(filePath, html);

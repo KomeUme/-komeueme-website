@@ -708,6 +708,7 @@ const works = [
     "category": "manga",
     "subcategory": "story",
     "title": "カエル_ ネーム",
+    "published": false,
     "year": "",
     "technique": "",
     "size": "",

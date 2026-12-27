@@ -56,11 +56,6 @@
 - 下位カテゴリを持つカテゴリ（版画/デジタル/漫画）は、全ページのヘッダーで同じドロップダウン構造を維持し、各カテゴリページの `intro` 内に控えめな下位カテゴリ導線を置く
 - ヘッダーのドロップダウンや下位リストを追加した場合、現在ページのチェックマーク表示は個別HTMLの手動 `active` だけに依存せず、`app.js` の共通URL照合処理で自動反映される構造にする
 - 販売は作品カテゴリーとは役割が異なるため、作品カテゴリーリスト内に含めない。全ページのヘッダーに独立したショッピングバッグを置く。PCではバッグを `About` の隣へ通常ナビと同じ濃さ・大きさで置き、ホバー時に版画販売・デジタル販売の下位リストを表示する。PCでは親タイトル「販売」を出さない。モバイルではバッグを言語切替とメニューボタンの間へ同等の操作寸法で置く
-- PCの販売メニューは幅190pxを基準とし、下位項目に十分な上下余白を取る。小さな補助メニューには見せず、白背景・薄い枠線・控えめな影を維持した独立メニューとして扱う
-- PCの販売メニューの文字寸法は作品カテゴリーリストを上限とし、販売だけ文字を大きくして作品リストより強く見せない
-- ヘッダーの販売アイコンは、版画販売ページ `shop.html` / `shop-print.html` 以外でクリック・タップした場合に版画販売ページ `shop.html` へ直接移動する。版画販売を表示中は販売アイコンを選択状態にし、押してもページ移動・メニュー開閉を起こさない。デジタル販売 `shop-digital.html` を表示中に押した場合は版画販売へ戻る
-- PCでは販売アイコンへのホバーまたはキーボードフォーカスで販売リストを表示し、版画・デジタルを直接選択できる状態を維持する
-- モバイルでは販売アイコンから販売リストを展開せず、版画販売へ直接移動する。販売ページ内の版画・デジタル切替はページ上部の販売種別タブを使う
 - 下位カテゴリページのタイトル・H1・intro導線・ナビ/リスト表記は、同じカテゴリ名を使って表記ゆれを避ける
 - デジタルは独立した親ページ（`digital.html`）を置かず、デジタル導線の既定リンク先は `digital-illustration.html` とする
 - ヘッダーの版画・デジタル・漫画など親カテゴリのリンクは、それぞれ木版画・イラスト・四コマの既定ページへ移動する。下位ページから押した場合は既定ページへ戻し、すでに移動先と同じ既定ページを表示中の場合はクリックを無効化して不要な再読み込みを起こさない。同じURLを指す他のヘッダーナビにも共通してこの再読み込み防止を適用する
@@ -170,7 +165,7 @@
 
 - Selected Worksのホバーは画像枠内で画像のみ1.03倍、カテゴリーボックス・問い合わせ・配信登録枠は1.01倍、通常ボタンは1.025倍を基準とする。hover可能なfine pointerに限定し、無効ボタン・画像ビューア操作は対象外、prefers-reduced-motionでは拡大とtransitionを無効にする。
 
-- 全ページの背景は控えめな暖色オレンジのグラデーションとし、上端から下へ薄くなり850px程度で既存の無彩色へ戻す。制作映像の仮枠も同系統にする。朱色の差し色・スクロールフェードは使わない。
+- 全ページの背景は薄いニュートラルグレー（--paper: #f5f5f5）の単色とし、グラデーションは使わない。作品画像とカードの白背景は維持する。
 - 通常作品一覧のportfolio-captionは販売カードと同系統の「作品名→サイズ→技法→制作年」で表示し、価格を出さない。モバイルでも短いメタ情報を表示する。この新仕様では旧compact表示のタイトル・メタ情報の非表示ルールよりportfolio-captionを優先する。詳細ページのキャプションは変更しない。
 
 - TOPのヒーロー画像もfine pointer時のみ枠内で1.03倍のホバー拡大を行う。動作軽減設定では無効にする。作品一覧は実際の横並び行ごとに画像枠・タイトル・サイズ欄の最大高さを共有し、キャプションの開始位置を揃える。画像読込・幅変更・再描画時に再計測し、固定行数で文字を切らない。
@@ -181,4 +176,11 @@
 
 - Copper and manga galleries use shared gallery layout rules: no category-specific grid spans, fixed image heights, cropping, or caption heights. Mobile stays two columns; image containment and portfolio-caption alignment match other categories. This supersedes older manga cropping rules.
 
-- Home rollback (November 9): index.html uses the November 4 layout, the latest version as of November 8. Keep the introduction and featured hero, omit the process-video placeholder, and use the shared subtle orange gradient background and original Selected Works sizes (220px/260px desktop, 172px mobile). Do not apply the new hover scaling to home. Other pages retain their latest gallery and background changes.
+- Home rollback (November 9): index.html uses the November 4 layout, the latest version as of November 8. Keep the introduction and featured hero, omit the process-video placeholder, and use the shared solid light-gray background (#f5f5f5) and original Selected Works sizes (220px/260px desktop, 172px mobile). Do not apply the new hover scaling to home. Other pages retain their latest gallery and background changes.
+- Shop routing: all shop entry links go directly to https://komeume1121.base.shop/ in the same tab. Header shop access is a native anchor with the existing bag icon, without a submenu. Never block external links with the internal same-page guard. Legacy shop.html, shop-print.html and shop-digital.html contain only a noindex redirect and fallback link; exclude them from sitemap and metadata generation. Preserve existing BASE product links on artwork detail pages.
+
+- Work visibility: keep work data and source images intact; published:false excludes an artwork from public galleries, featured images, viewers and previous/next navigation. Generate a noindex unavailable stub for its legacy detail URL, exclude it from sitemap, and never expose its image in the stub. Re-enable by removing the flag and regenerating.
+
+- Expanded header menu dismissal: clicking page background or non-interactive header whitespace closes menu-open and resets aria-expanded. Keep the menu body, toggle button, brand link, shop link and language/control clicks untouched. Do not restrict dismissal to a viewport width while a menu is open.
+
+- Gallery pagination: on the final page only, append a native > link after the page numbers to cycle wood/copper, illustration/mini-character, and four-panel/story manga. Render it for a single-page gallery too. Use only an inquiry-style > chevron inside a square matching the numbered page buttons. The chevron is 15px (smaller than the original 18px) and muted gray; do not show destination text visually. Include the localized destination in aria-label/title. Do not intercept this link with numbered-page button handlers; Selected Works is excluded.

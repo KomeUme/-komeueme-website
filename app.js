@@ -1,3 +1,4 @@
+const publishedWorks = typeof works !== "undefined" ? works.filter((work) => work.published !== false) : [];
 function escapeHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -380,78 +381,25 @@ function normalizeInternalPageLinks() {
 }
 
 function setupShopAccess() {
-  const nav = document.querySelector(".site-header .nav");
-  const shopLink = nav?.querySelector(":scope > a.shop-link");
-  const header = document.querySelector(".site-header");
-  if (!nav || !header || header.querySelector(".shop-access-dropdown")) return;
-
-  const base = detectSiteBasePath();
-  const currentPage = getNavPageKey(window.location.href);
-  const isShopPage = /^shop(?:-print|-digital)?$/.test(currentPage);
-  const isPrintShopPage = currentPage === "shop" || currentPage === "shop-print";
-  const wrapper = document.createElement("div");
-  wrapper.className = "shop-access-dropdown";
-
-  const shopAccess = document.createElement("button");
-  shopAccess.type = "button";
-  shopAccess.className = `shop-access${isShopPage ? " active" : ""}`;
-  shopAccess.setAttribute("aria-label", document.documentElement.lang === "en" ? "Shop menu" : "販売メニュー");
-  shopAccess.setAttribute("aria-expanded", "false");
-  shopAccess.setAttribute("aria-haspopup", "menu");
-  shopAccess.innerHTML = `
+  const nav = document.querySelector('.site-header .nav');
+  const shopLink = nav?.querySelector(':scope > a.shop-link');
+  if (!shopLink || nav.querySelector('.shop-access-dropdown')) return;
+  const wrapper = document.createElement('div');
+  wrapper.className = 'shop-access-dropdown';
+  shopLink.href = 'https://komeume1121.base.shop/';
+  shopLink.classList.add('shop-access');
+  shopLink.removeAttribute('data-i18n');
+  shopLink.setAttribute('data-i18n-aria-label', 'base_shop_label');
+  shopLink.setAttribute('aria-label', uiT('base_shop_label', 'BASEショップへ（外部サイト）'));
+  shopLink.innerHTML = `
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
       <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path>
       <path d="M3 6h18"></path>
       <path d="M16 10a4 4 0 0 1-8 0"></path>
     </svg>
   `;
-
-  const submenu = document.createElement("div");
-  submenu.className = "shop-access-menu nav-submenu";
-  submenu.setAttribute("role", "menu");
-  submenu.innerHTML = `
-    <a class="shop-access-menu-title" href="${escapeHtml(appendPageVersion(`${base}shop.html`))}" data-i18n="nav_shop" role="menuitem">販売</a>
-    <a href="${escapeHtml(appendPageVersion(`${base}shop.html`))}" data-i18n="shop_choice_print" role="menuitem">版画</a>
-    <a href="${escapeHtml(appendPageVersion(`${base}shop-digital.html`))}" data-i18n="shop_choice_digital" role="menuitem">デジタル</a>
-  `;
-  const activeShopSelector =
-    currentPage === "shop-digital"
-      ? 'a[href*="shop-digital.html"]'
-      : isShopPage
-        ? 'a:not(.shop-access-menu-title)[href*="shop.html"]'
-        : null;
-  const activeShopLink = activeShopSelector ? submenu.querySelector(activeShopSelector) : null;
-  if (activeShopLink) {
-    activeShopLink.classList.add("active");
-    activeShopLink.setAttribute("aria-current", "page");
-  }
-
-  wrapper.append(shopAccess, submenu);
-  nav.appendChild(wrapper);
-  shopLink?.closest(".nav-item.nav-dropdown")?.remove();
-  shopLink?.remove();
-
-  const setShopMenuOpen = (isOpen) => {
-    wrapper.classList.toggle("is-open", isOpen);
-    document.body.classList.toggle("shop-menu-open", isOpen);
-    shopAccess.setAttribute("aria-expanded", isOpen ? "true" : "false");
-  };
-  const closeShopMenu = () => {
-    setShopMenuOpen(false);
-  };
-  shopAccess.addEventListener("click", () => {
-    document.body.classList.remove("menu-open");
-    const menuButton = header.querySelector(".nav-menu-toggle");
-    menuButton?.setAttribute("aria-expanded", "false");
-    menuButton?.setAttribute("aria-label", "メニュー");
-    closeShopMenu();
-    if (isPrintShopPage) return;
-    window.location.assign(appendPageVersion(`${base}shop.html`));
-  });
-  submenu.addEventListener("click", closeShopMenu);
-  document.addEventListener("click", (event) => {
-    if (!wrapper.contains(event.target)) closeShopMenu();
-  });
+  wrapper.append(shopLink);
+  nav.append(wrapper);
 }
 
 function getNavPageKey(url) {
@@ -477,7 +425,7 @@ function syncNavActiveLinks() {
       link.removeAttribute("aria-current");
       return;
     }
-    const isCurrent = getNavPageKey(link.href) === currentKey;
+    const isCurrent = new URL(link.href, window.location.href).origin === window.location.origin && getNavPageKey(link.href) === currentKey;
     if (isCurrent) {
       link.classList.add("active");
       link.setAttribute("aria-current", "page");
@@ -498,7 +446,7 @@ function syncNavActiveLinks() {
     nav.addEventListener("click", (event) => {
       const link = event.target.closest("a[href]");
       if (!link || !nav.contains(link)) return;
-      if (getNavPageKey(link.href) === getNavPageKey(window.location.href)) {
+      if (new URL(link.href, window.location.href).origin === window.location.origin && getNavPageKey(link.href) === getNavPageKey(window.location.href)) {
         event.preventDefault();
       }
     });
@@ -571,9 +519,12 @@ function setupMobileMenu() {
   });
 
   document.addEventListener("click", (event) => {
-    if (mobileQuery.matches && document.body.classList.contains("menu-open")) {
-      if (!header.contains(event.target)) closeMenu();
-    }
+    if (!document.body.classList.contains("menu-open")) return;
+    const target = event.target;
+    if (button.contains(target) || nav.contains(target)) return;
+    // Header whitespace is dismissible, but links and controls keep their behavior.
+    if (header.contains(target) && target.closest('a, button, input, select, textarea, [role="button"]')) return;
+    closeMenu();
   });
 
   mobileQuery.addEventListener("change", (event) => {
@@ -783,7 +734,7 @@ function renderWorkDetailPage() {
   const article = document.querySelector(".work-detail[data-work-id]");
   if (!article || !Array.isArray(works) || !works.length) return;
   const workId = String(article.dataset.workId || "");
-  const work = works.find((item) => String(item?.id ?? "") === workId);
+  const work = publishedWorks.find((item) => String(item?.id ?? "") === workId);
   if (!work) return;
   article.classList.toggle("is-four-panel-manga-detail", isFourPanelMangaWork(work));
   article.classList.toggle("is-story-manga-detail", isStoryMangaWork(work));
@@ -1229,11 +1180,12 @@ function updateWorkDetailPager(work, returnState) {
       return [];
     }
   })();
-  const workIds = urlWorkIds.length
+  const candidateWorkIds = urlWorkIds.length
     ? urlWorkIds
     : Array.isArray(returnState?.workIds) && returnState.workIds.length
       ? returnState.workIds.map((id) => String(id ?? "")).filter(Boolean)
       : getTopSelectedWorkIds();
+  const workIds = candidateWorkIds.filter((id) => publishedWorks.some((item) => String(item.id) === id));
   if (!workIds.length) return;
 
   const currentId = String(work?.id ?? "");
@@ -1249,7 +1201,7 @@ function updateWorkDetailPager(work, returnState) {
 
   if (prevLink) {
     if (prevId) {
-      const prevWork = works.find((item) => String(item?.id ?? "") === prevId);
+      const prevWork = publishedWorks.find((item) => String(item?.id ?? "") === prevId);
       if (prevWork) {
         prevLink.setAttribute("href", getWorkDetailPagePath(prevWork));
         const key = getMangaSeriesPagerLabelKey(work, prevWork, "prev_work");
@@ -1270,7 +1222,7 @@ function updateWorkDetailPager(work, returnState) {
 
   if (nextLink) {
     if (nextId) {
-      const nextWork = works.find((item) => String(item?.id ?? "") === nextId);
+      const nextWork = publishedWorks.find((item) => String(item?.id ?? "") === nextId);
       if (nextWork) {
         nextLink.setAttribute("href", getWorkDetailPagePath(nextWork));
         const key = getMangaSeriesPagerLabelKey(work, nextWork, "next_work");
@@ -1813,7 +1765,7 @@ function formatShopPrice(price) {
 
 function getShopWorkItems() {
   if (!Array.isArray(works)) return [];
-  return works
+  return publishedWorks
     .map((work) => {
       const shopUrl = getWorkShopUrl(work);
       const shopStatus = getWorkShopStatus(work);
@@ -2084,8 +2036,8 @@ function renderFeatureImages() {
     .map((id) => id.trim())
     .filter(Boolean);
   const selectedPool = selectedIds.length
-    ? selectedIds.map((id) => works.find((work) => String(work?.id ?? "") === id)).filter((work) => work && (work.image || work.images?.[0]))
-    : works.filter((work) => work && (work.image || work.images?.[0]));
+    ? selectedIds.map((id) => publishedWorks.find((work) => String(work?.id ?? "") === id)).filter((work) => work && (work.image || work.images?.[0]))
+    : publishedWorks.filter((work) => work && (work.image || work.images?.[0]));
   const active = shuffle(selectedPool)[0];
   if (!active) return;
   const featureImage = getWorkListImagePath(active.image || active.images?.[0] || "");
@@ -2174,21 +2126,21 @@ function renderGallery() {
     let list = [];
 
     if (category === "all") {
-      list = works;
+      list = publishedWorks;
     } else if (category === "hanga-wood") {
-      list = works.filter((work) => work.category === "hanga" && !isCopperTechnique(work.technique));
+      list = publishedWorks.filter((work) => work.category === "hanga" && !isCopperTechnique(work.technique));
     } else if (category === "hanga-copper") {
-      list = works.filter((work) => work.category === "hanga" && isCopperTechnique(work.technique));
+      list = publishedWorks.filter((work) => work.category === "hanga" && isCopperTechnique(work.technique));
     } else if (category === "manga-4koma") {
-      list = works.filter((work) => work.category === "manga" && isFourPanelManga(work));
+      list = publishedWorks.filter((work) => work.category === "manga" && isFourPanelManga(work));
     } else if (category === "manga-story") {
-      list = works.filter((work) => work.category === "manga" && !isFourPanelManga(work));
+      list = publishedWorks.filter((work) => work.category === "manga" && !isFourPanelManga(work));
     } else if (category === "digital-illustration") {
-      list = works.filter((work) => work.category === "digital" && work.subcategory !== "mini-chara");
+      list = publishedWorks.filter((work) => work.category === "digital" && work.subcategory !== "mini-chara");
     } else if (category === "digital-mini-chara") {
-      list = works.filter((work) => work.category === "digital" && work.subcategory === "mini-chara");
+      list = publishedWorks.filter((work) => work.category === "digital" && work.subcategory === "mini-chara");
     } else {
-      list = works.filter((work) => work.category === category);
+      list = publishedWorks.filter((work) => work.category === category);
     }
 
     const selectedIds = String(gallery.dataset.selectedWorks || "")
@@ -2319,7 +2271,7 @@ function renderGallery() {
       gallery.innerHTML = outputList.map((work) => renderGalleryWorkCard(work, orderedIds)).join("");
     }
 
-    if (!isLoadMore && stableList.length > pageSize) {
+    if (!isLoadMore && (stableList.length > pageSize || getNextGalleryCategory(galleryId))) {
       renderPaginationControls(gallery, galleryId, currentPage, totalPages);
     } else {
       removePaginationControls(gallery, galleryId);
@@ -2357,6 +2309,18 @@ function removePaginationControls(gallery, galleryId) {
   if (existing) existing.remove();
 }
 
+function getNextGalleryCategory(galleryId) {
+  const pairs = {
+    'hanga-wood': ['hanga-copper.html', 'nav_copper', '銅版画'],
+    'hanga-copper': ['hanga-wood.html', 'nav_wood', '木版画'],
+    'digital-illustration': ['digital-mini-chara.html', 'nav_digital_mini_chara', 'ミニキャラ'],
+    'digital-mini-chara': ['digital-illustration.html', 'nav_digital_illustration', 'イラスト'],
+    'manga-4koma': ['manga-story.html', 'nav_manga_story', 'ストーリー'],
+    'manga-story': ['manga-4koma.html', 'nav_manga_4koma', '四コマ'],
+  };
+  return pairs[galleryId] || null;
+}
+
 function renderPaginationControls(gallery, galleryId, currentPage, totalPages) {
   removePaginationControls(gallery, galleryId);
   const nav = document.createElement("nav");
@@ -2368,6 +2332,13 @@ function renderPaginationControls(gallery, galleryId, currentPage, totalPages) {
     const isActive = page === currentPage;
     return `<button class="page-dot${isActive ? " is-active" : ""}" type="button" data-page-for="${escapeHtml(galleryId)}" data-page="${page}">${page}</button>`;
   }).join("");
+  const nextCategory = currentPage === totalPages ? getNextGalleryCategory(galleryId) : null;
+  if (nextCategory) {
+    const [page, key, fallback] = nextCategory;
+    const destination = uiT(key, fallback);
+    const label = `${uiT('pagination_next_category', '次のカテゴリー：')}${destination}`;
+    nav.innerHTML += `<a class="page-dot gallery-next-category" href="${escapeHtml(appendPageVersion(page))}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"><span class="artwork-inquiry-arrow" aria-hidden="true">&gt;</span></a>`;
+  }
   gallery.insertAdjacentElement("afterend", nav);
 }
 
@@ -2576,7 +2547,7 @@ function attachWorkDetailLinkMemory() {
 }
 
 function attachGalleryViewer() {
-  const workList = typeof works !== "undefined" && Array.isArray(works) ? works : [];
+  const workList = typeof works !== "undefined" && Array.isArray(works) ? publishedWorks : [];
   const map = new Map();
   workList.forEach((work) => {
     const rawId = String(work.id ?? "");
