@@ -166,11 +166,11 @@
 - Selected Worksのホバーは画像枠内で画像のみ1.03倍、カテゴリーボックス・問い合わせ・配信登録枠は1.01倍、通常ボタンは1.025倍を基準とする。hover可能なfine pointerに限定し、無効ボタン・画像ビューア操作は対象外、prefers-reduced-motionでは拡大とtransitionを無効にする。
 
 - 全ページの背景は薄いニュートラルグレー（--paper: #f5f5f5）の単色とし、グラデーションは使わない。作品画像とカードの白背景は維持する。
-- 通常作品一覧のportfolio-captionは販売カードと同系統の「作品名→サイズ→技法→制作年」で表示し、価格を出さない。モバイルでも短いメタ情報を表示する。この新仕様では旧compact表示のタイトル・メタ情報の非表示ルールよりportfolio-captionを優先する。詳細ページのキャプションは変更しない。
+- 通常作品一覧のportfolio-captionは販売カードと同系統の「作品名→サイズ」で表示し、価格を出さない。モバイルでも短いメタ情報を表示する。この新仕様では旧compact表示のタイトル・メタ情報の非表示ルールよりportfolio-captionを優先する。詳細ページのキャプションは変更しない。
 
 - TOPのヒーロー画像もfine pointer時のみ枠内で1.03倍のホバー拡大を行う。動作軽減設定では無効にする。作品一覧は実際の横並び行ごとに画像枠・タイトル・サイズ欄の最大高さを共有し、キャプションの開始位置を揃える。画像読込・幅変更・再描画時に再計測し、固定行数で文字を切らない。
 
-- 一覧の技法と制作年は別々の行へ表示する。行内の技法ブロック高さも横並びカードで共有し、制作年の開始位置を揃える。Selected Worksの横スクロール表示はモバイル2列ルールの対象外とする。
+- 作品一覧は通常、作品名・サイズのみを表示し、技法・媒体名の行を出さない。「制作年度順」（sortMode=year）ではサイズの代わりに同じ位置・同じ文字サイズで制作年を表示する。他の並び順ではサイズに戻す。どちらも未登録なら「-」を表示し、常に補助情報は1行のブロックとする。作品詳細とdata.jsには制作年・技法・媒体情報を残す。Selected Worksの横スクロール表示はモバイル2列ルールの対象外とする。
 
 - Selected Worksのカード最小幅はPC440px、画像枠高は520px。520px以下ではカード幅を従来の約2倍（表示領域の約80%）、画像枠高を344pxとし、手動横スクロールと画像全体表示を維持する。
 
@@ -184,3 +184,21 @@
 - Expanded header menu dismissal: clicking page background or non-interactive header whitespace closes menu-open and resets aria-expanded. Keep the menu body, toggle button, brand link, shop link and language/control clicks untouched. Do not restrict dismissal to a viewport width while a menu is open.
 
 - Gallery pagination: on the final page only, append a native > link after the page numbers to cycle wood/copper, illustration/mini-character, and four-panel/story manga. Render it for a single-page gallery too. Use only an inquiry-style > chevron inside a square matching the numbered page buttons. The chevron is 15px (smaller than the original 18px) and muted gray; do not show destination text visually. Include the localized destination in aria-label/title. Do not intercept this link with numbered-page button handlers; Selected Works is excluded.
+
+- In portfolio list captions, show a literal ASCII hyphen (-) when size is empty; keep the source data empty and preserve the size row alignment.
+
+- Hero slideshow: cycle five published works every 5000ms using a 450ms right-to-left swipe; no visible pause/play label. Holding the image temporarily pauses auto rotation, and release restarts a full 5-second wait. Horizontal held drag/swipe moves to next (left swipe) or previous (right swipe), with reversed animation for previous. Suppress click-through after drags, preserve normal tap-to-detail and vertical page scrolling. Cancelled gestures/focus loss must release the hold. Keep preload, image/detail-link synchronization, reduced-motion immediate changes and timer cleanup on rerender.
+
+- Mobile home (<=760px): hide the introduction statement block and place the existing hero directly below the author name/field, followed by news and Selected Works. Use shared grid areas rather than duplicating the hero DOM; retain its timer/hold/swipe handlers. Desktop retains the existing introduction and two-column hero. Statement text remains available in the source and Profile.
+
+- Home category entry buttons stay directly below Selected Works, visible on mobile in two columns (four desktop). Labels are category names only: woodblock, intaglio, digital and manga. Do not render description paragraphs within these buttons.
+
+- Mobile home trial: hide Selected Works at <=760px without deleting its data/desktop rendering. Enlarge hero frame height by 1.5x (315px <=520px; 360px at 521-760px), retaining contain and existing gestures. Category buttons stay two columns with a small muted English subtitle below the Japanese name; hide duplicate subtitles when page language is English. Desktop stays unchanged.
+
+- Mobile home refinement: center the Japanese category heading at the geometric middle of each button, with a small muted English subtitle below. Hide only the hero BASE text link on mobile (keep the header shop icon). Keep the detail link label as View Details > in both languages. Hero frame height is min(378px, 60svh) <=520px and min(432px, 60svh) at 521-760px, so the extra 1.2x enlargement remains viewport-bounded; preserve contain.
+
+- Mobile category heading fine adjustment: raise only the Japanese/main heading by 2px from the centered grid position; preserve subtitle placement and button dimensions.
+
+- Mobile home category group has no outer frame or inset padding. Individual category buttons use a slightly darker 1px #c4c9cf border, 6px corner radius and solid white background. Preserve the two-column layout, existing gaps, label positions and tap targets; do not add heavy borders or shadows.
+
+- Profile basic-information card includes the canonical profile-data.json statement below birth/origin, with the small heading 制作について (profile_statement_title). Generate it with generate-profile-assets.py; use intro_statement_body for the existing Japanese/English translation. Do not duplicate it in another card. The artist CV already contains the statement.

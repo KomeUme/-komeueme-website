@@ -1658,12 +1658,11 @@ function groupMangaWorks(list) {
   return groups.filter((group) => group.works.length);
 }
 
-function renderGalleryWorkCard(work, orderedIds) {
+function renderGalleryWorkCard(work, orderedIds, showYear = false) {
   const firstImage = work.images?.[0] || work.image;
   const listImage = getWorkListImagePath(firstImage);
   const title = workText(work, "title");
   const year = cleanWorkInfoValue(workText(work, "year"));
-  const technique = cleanWorkInfoValue(workText(work, "technique"));
   const size = cleanWorkInfoValue(workText(work, "size"));
   const caption = cleanWorkInfoValue(workText(work, "caption"));
   const detailPath = getWorkDetailPagePath(work, orderedIds);
@@ -1680,9 +1679,7 @@ function renderGalleryWorkCard(work, orderedIds) {
             ${hasVideo ? `<span class="work-video-badge" aria-label="${escapeHtml(videoLabel)}" title="${escapeHtml(videoLabel)}">VIDEO</span>` : ""}
           </div>
           <div class="caption-meta-list">
-            <p class="portfolio-size">${size ? `<span class="sr-only">${escapeHtml(uiT("cap_size", "サイズ"))} </span>${escapeHtml(size)}` : ""}</p>
-            <p class="portfolio-production portfolio-technique">${escapeHtml(technique)}</p>
-            <p class="portfolio-production portfolio-year">${escapeHtml(year)}</p>
+            <p class="portfolio-size"><span class="sr-only">${escapeHtml(showYear ? uiT("cap_year", "制作年") : uiT("cap_size", "サイズ"))} </span>${escapeHtml((showYear ? year : size) || "-")}</p>
           </div>
           <p class="caption-text">${escapeHtml(withFallback(caption))}</p>
           <button class="caption-toggle" type="button" hidden>${escapeHtml(uiT("caption_more", "続きを読む"))}</button>
@@ -2025,48 +2022,177 @@ function renderShopPage() {
   applyShopItemOrientationClasses(page);
 }
 
+let featureCarousel = null;
+
 function renderFeatureImages() {
-  const featureImages = document.querySelectorAll("[data-feature-image]");
-  const featureImageLinks = document.querySelectorAll("[data-feature-image-link]");
-  const featureDetailLinks = document.querySelectorAll("[data-feature-detail-link]");
-  if ((!featureImages.length && !featureImageLinks.length && !featureDetailLinks.length) || !works.length) return;
-  const selectedSection = document.querySelector('[data-gallery-id="top-selected"]');
-  const selectedIds = String(selectedSection?.dataset.selectedWorks || "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
-  const selectedPool = selectedIds.length
-    ? selectedIds.map((id) => publishedWorks.find((work) => String(work?.id ?? "") === id)).filter((work) => work && (work.image || work.images?.[0]))
-    : publishedWorks.filter((work) => work && (work.image || work.images?.[0]));
-  const active = shuffle(selectedPool)[0];
-  if (!active) return;
-  const featureImage = getWorkListImagePath(active.image || active.images?.[0] || "");
-  const title = workText(active, "title");
-  const href = getWorkDetailPagePath(active, null, "top-hero");
-  featureImages.forEach((img) => {
-    img.src = featureImage;
-    img.alt = title || "";
+  const link = document.querySelector('[data-feature-image-link]');
+  const image = link?.querySelector('[data-feature-image]');
+  if (!link || !image) return;
+  if (featureCarousel?.link === link) {
+    featureCarousel.refresh();
+    return;
+  }
+  featureCarousel?.stop();
+  const selected = document.querySelector('[data-gallery-id="top-selected"]');
+  const ids = String(selected?.dataset.selectedWorks || '').split(',').filter(Boolean);
+  const candidates = (ids.length ? ids.map((id) => publishedWorks.find((work) => String(work.id) === id)).filter(Boolean) : publishedWorks)
+    .filter((work) => work.image || work.images?.[0]);
+  const large = shuffle(candidates.filter((work) => work.category === 'hanga' && !isCopperTechnique(work.technique)
+    && (String(work.size).match(/\d+(?:\.\d+)?/g) || []).some((number) => Number(number) > 1000))).slice(0, 2);
+  const pool = shuffle([...large, ...shuffle(candidates.filter((work) => !large.includes(work))).slice(0, 5 - large.length)]);
+  if (!pool.length) return;
+  const detailLinks = [...document.querySelectorAll('[data-feature-detail-link]')];
+  const events = new AbortController();
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let index = 0;
+  let held = false;
+  let pointer = null;
+  let suppressClick = false;
+  let timer = 0;
+  let busy = false;
+  let moving = false;
+  let stopped = false;
+  let animations = [];
+  let incoming = null;
+  const ready = new Map();
+  const preload = (work) => {
+    if (!ready.has(work.id)) ready.set(work.id, new Promise((resolve) => {
+      const next = new Image();
+      next.onload = () => resolve(next);
+      next.onerror = () => resolve(null);
+      next.src = getWorkListImagePath(work.image || work.images?.[0]);
+    }));
+    return ready.get(work.id);
+  };
+  const refresh = () => {
+    const work = pool[index];
+    image.alt = workText(work, 'title') || '';
+    const href = getWorkDetailPagePath(work, null, 'top-hero');
+    [link, ...detailLinks].forEach((target) => {
+      target.href = href;
+      target.dataset.workId = String(work.id);
+      target.dataset.workPage = href;
+      target.dataset.workSource = 'top-hero';
+      target.dataset.workDetailLink = 'true';
+      target.onclick = () => rememberWorkListLocation(work.id, target);
+    });
+  };
+  const schedule = () => {
+    clearTimeout(timer);
+    if (!stopped && !held && !document.hidden) timer = setTimeout(() => advance(), 5000);
+  };
+  const advance = async (direction = 1, manual = false) => {
+    if (stopped || busy || (held && !manual) || document.hidden || pool.length < 2) return;
+    busy = true;
+    const nextIndex = (index + direction + pool.length) % pool.length;
+    try {
+      const loaded = await preload(pool[nextIndex]);
+      if (!loaded || stopped || (held && !manual) || document.hidden) return;
+      if (!reduced.matches && typeof image.animate === 'function') {
+        moving = true;
+        incoming = loaded.cloneNode();
+        incoming.className = 'hero-swipe-incoming';
+        incoming.alt = '';
+        incoming.setAttribute('aria-hidden', 'true');
+        link.append(incoming);
+        const options = { duration: 450, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'both' };
+        animations = [
+          image.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-direction * 100}%)` }], options),
+          incoming.animate([{ transform: `translateX(${direction * 100}%)` }, { transform: 'translateX(0)' }], options),
+        ];
+        await Promise.all(animations.map((animation) => animation.finished));
+      }
+      if (stopped) return;
+      image.src = loaded.src;
+      index = nextIndex;
+      refresh();
+    } catch (_) {
+      // A cancelled transition leaves the current work and its link intact.
+    } finally {
+      incoming?.remove();
+      incoming = null;
+      animations.forEach((animation) => animation.cancel());
+      animations = [];
+      busy = false;
+      moving = false;
+      schedule();
+    }
+  };
+  const on = (target, type, handler, options = {}) => target?.addEventListener(type, handler, { ...options, signal: events.signal });
+  [link, ...detailLinks].forEach((target) => {
+    on(target, 'click', (event) => {
+      if (moving || (target === link && suppressClick)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }, { capture: true });
   });
-  featureImageLinks.forEach((link) => {
-    link.href = href;
-    link.dataset.workId = String(active.id ?? "");
-    link.dataset.workPage = href;
-    link.dataset.workSource = "top-hero";
-    link.dataset.workDetailLink = "true";
-    link.onclick = () => {
-      rememberWorkListLocation(active.id, link);
-    };
+  on(link, 'dragstart', (event) => event.preventDefault());
+  on(link, 'pointerdown', (event) => {
+    if (pointer || event.isPrimary === false || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    held = true;
+    suppressClick = false;
+    clearTimeout(timer);
+    animations.forEach((animation) => animation.finish());
+    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0 };
+    link.setPointerCapture?.(event.pointerId);
+    link.classList.add('is-hero-held');
   });
-  featureDetailLinks.forEach((link) => {
-    link.href = href;
-    link.dataset.workId = String(active.id ?? "");
-    link.dataset.workPage = href;
-    link.dataset.workSource = "top-hero";
-    link.dataset.workDetailLink = "true";
-    link.onclick = () => {
-      rememberWorkListLocation(active.id, link);
-    };
+  on(link, 'pointermove', (event) => {
+    if (!pointer || event.pointerId !== pointer.id) return;
+    pointer.dx = event.clientX - pointer.x;
+    pointer.dy = event.clientY - pointer.y;
+    if (Math.abs(pointer.dx) > 10 && Math.abs(pointer.dx) > Math.abs(pointer.dy)) {
+      suppressClick = true;
+      if (event.cancelable) event.preventDefault();
+    }
   });
+  const release = (event, cancelled = false) => {
+    if (!pointer || event.pointerId !== pointer.id) return;
+    const gesture = pointer;
+    pointer = null;
+    held = false;
+    link.classList.remove('is-hero-held');
+    if (link.hasPointerCapture?.(event.pointerId)) link.releasePointerCapture(event.pointerId);
+    const dx = Number.isFinite(event.clientX) ? event.clientX - gesture.x : gesture.dx;
+    const dy = Number.isFinite(event.clientY) ? event.clientY - gesture.y : gesture.dy;
+    if (!cancelled && Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
+      suppressClick = true;
+      advance(dx < 0 ? 1 : -1, true);
+    }
+    schedule();
+  };
+  on(link, 'pointerup', (event) => release(event));
+  on(link, 'pointercancel', (event) => release(event, true));
+  on(link, 'lostpointercapture', (event) => release(event, true));
+  on(window, 'blur', () => {
+    if (pointer) release({ pointerId: pointer.id }, true);
+  });
+  on(document, 'visibilitychange', () => {
+    if (document.hidden) {
+      clearTimeout(timer);
+      if (pointer) release({ pointerId: pointer.id }, true);
+    } else schedule();
+  });
+  on(link, 'keydown', (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    advance(event.key === 'ArrowLeft' ? -1 : 1, true);
+  });
+  link.classList.add('hero-swipe-stage');
+  refresh();
+  preload(pool[0]).then((loaded) => {
+    if (loaded && !stopped && index === 0 && !moving) image.src = loaded.src;
+  });
+  pool.slice(1).forEach(preload);
+  schedule();
+  featureCarousel = { link, refresh, stop() {
+    stopped = true;
+    clearTimeout(timer);
+    events.abort();
+    animations.forEach((animation) => animation.cancel());
+    incoming?.remove();
+  } };
 }
 
 function alignPortfolioRows() {
@@ -2074,7 +2200,7 @@ function alignPortfolioRows() {
     gallery._stopPortfolioAlignment?.();
     let frame = 0;
     let previousWidth = -1;
-    const properties = ['--portfolio-image-height', '--portfolio-title-height', '--portfolio-size-height', '--portfolio-technique-height'];
+    const properties = ['--portfolio-image-height', '--portfolio-title-height', '--portfolio-size-height'];
     const align = () => {
       const cards = [...gallery.querySelectorAll('.work')].filter((card) => card.querySelector('.portfolio-caption'));
       cards.forEach((card) => properties.forEach((property) => card.style.removeProperty(property)));
@@ -2085,7 +2211,7 @@ function alignPortfolioRows() {
         rows.get(top).push(card);
       });
       rows.forEach((row) => {
-        const selectors = ['.work-image-link', '.caption-heading', '.portfolio-size', '.portfolio-technique'];
+        const selectors = ['.work-image-link', '.caption-heading', '.portfolio-size'];
         const heights = selectors.map((selector) => Math.max(...row.map((card) => card.querySelector(selector)?.getBoundingClientRect().height || 0)));
         row.forEach((card) => properties.forEach((property, index) => card.style.setProperty(property, `${Math.ceil(heights[index])}px`)));
       });
@@ -2264,11 +2390,11 @@ function renderGallery() {
         <div class="gallery-group-heading">
           <h2>${escapeHtml(getMangaGroupLabel(group.key))}</h2>
         </div>
-        ${group.works.map((work) => renderGalleryWorkCard(work, orderedIds)).join("")}
+        ${group.works.map((work) => renderGalleryWorkCard(work, orderedIds, sortMode === "year")).join("")}
       `).join("");
     } else {
       gallery.classList.remove("gallery-grid-sectioned");
-      gallery.innerHTML = outputList.map((work) => renderGalleryWorkCard(work, orderedIds)).join("");
+      gallery.innerHTML = outputList.map((work) => renderGalleryWorkCard(work, orderedIds, sortMode === "year")).join("");
     }
 
     if (!isLoadMore && (stableList.length > pageSize || getNextGalleryCategory(galleryId))) {

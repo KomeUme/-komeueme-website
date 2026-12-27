@@ -82,6 +82,10 @@ def build_profile_block(data: dict) -> str:
       <summary><h2 data-i18n="card_profile_title">Profile</h2></summary>
       <div class="profile-accordion-body">
         <p><strong>{html.escape(data['name'])}</strong><br>{html.escape(data['birth'])}</p>
+        <section class="profile-statement" aria-labelledby="profile-statement-title">
+          <h3 id="profile-statement-title" data-i18n="profile_statement_title">制作について</h3>
+          <p data-i18n="intro_statement_body">{html.escape(data['statement'])}</p>
+        </section>
       </div>
     </details>"""
     sections = [
