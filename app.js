@@ -2077,7 +2077,7 @@ function renderFeatureImages() {
         incoming.alt = '';
         incoming.setAttribute('aria-hidden', 'true');
         link.append(incoming);
-        const slideDirection = manual ? direction : -1;
+        const slideDirection = direction;
         const options = { duration: manual ? 120 : 450, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'both' };
         animations = [
           image.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-slideDirection * 100}%)` }], options),

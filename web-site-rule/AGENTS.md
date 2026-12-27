@@ -205,7 +205,7 @@
 
 - Manual hero swipes follow the finger/pointer during pointermove using direct translate3d transforms and preloaded/decoded adjacent images. Use a short 120ms release settle (or immediate reduced-motion change), not the 450ms automatic transition. Automatic timing remains 4000ms/450ms. Cache frame width at pointerdown, avoid per-move layout reads, preserve vertical scroll and normal tap, and clear temporary layers/transforms on cancel/stop.
 
-- Hero timing indicator: 3px pale gray (#d3d7dc), grows left-to-right over exactly 4000ms. At timeout force the bar to its endpoint before starting the automatic image transition. Reset it as the slide starts, then start the next 4-second growth after the new image commits. Automatic images travel left-to-right over 450ms; manual drag still follows the finger in either direction with 120ms settle. Preserve hold/hidden-page pauses and reduced-motion behavior.
+- Hero timing indicator: 3px pale gray (#d3d7dc), grows left-to-right over exactly 4000ms. At timeout force the bar to its endpoint before starting the automatic image transition. Reset it as the slide starts, then start the next 4-second growth after the new image commits. Automatic images travel right-to-left over 450ms; manual drag still follows the finger in either direction with 120ms settle. Preserve hold/hidden-page pauses and reduced-motion behavior.
 
 - Mobile home category main labels are 17px (previously 15px); preserve the existing small English subtitles, 84px minimum button height and 2px upward heading offset.
 

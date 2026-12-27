@@ -10,7 +10,7 @@ const siteUrl = "https://komeueme-website.pages.dev";
 const detailPageVersion = "20260704a";
 const styleVersion = "20261228v";
 const dataVersion = "20261227c";
-const appVersion = "20261228x";
+const appVersion = "20261228y";
 const i18nVersion = "20261228v";
 const privacyVersion = "20260704a";
 
