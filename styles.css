@@ -4608,7 +4608,7 @@ footer {
 .mobile-hero-first .top-link-card h2 { font-size: 16px; }
 @media (max-width: 760px) {
   .mobile-hero-first .top-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mobile-hero-first .top-link-card h2 { font-size: 15px; }
+  .mobile-hero-first .top-link-card h2 { font-size: 17px; }
 }
 
 .top-category-english { display: none; }
@@ -4661,13 +4661,13 @@ footer {
   .mobile-hero-first .top-hero-shop-link { display: none; }
   .mobile-hero-first .top-hero-links { justify-content: flex-end; }
   .mobile-hero-first .top-hero-image-link.hero-swipe-stage {
-    height: min(432px, 60svh);
+    height: min(518px, 72svh);
     min-height: 0;
     max-width: 100%;
   }
 }
 @media (max-width: 520px) {
-  .mobile-hero-first .top-hero-image-link.hero-swipe-stage { height: min(378px, 60svh); }
+  .mobile-hero-first .top-hero-image-link.hero-swipe-stage { height: min(454px, 72svh); }
 }
 
 @media (max-width: 760px) {
@@ -4702,3 +4702,48 @@ footer {
   line-height: 1.9;
   overflow-wrap: anywhere;
 }
+
+/* Promote only the actively dragged layers; direct transforms have no transition. */
+.hero-swipe-stage.is-hero-dragging img {
+  will-change: transform;
+  transition: none;
+}
+.hero-swipe-stage .hero-drag-preview { pointer-events: none; }
+
+/* A quiet countdown grows toward the detail link, sharing its center line. */
+.top-hero-media .hero-timed-links {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+}
+.hero-time-track { display: block; height: 3px; min-width: 0; overflow: hidden; }
+.hero-time-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #d3d7dc;
+  border-radius: 1px;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+.hero-timed-links .top-hero-detail-link { white-space: nowrap; }
+@media (max-width: 760px) {
+  .mobile-hero-first .top-hero-media .hero-timed-links {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-time-fill { transform: scaleX(1); opacity: .35; }
+}
+
+.gallery-bottom-actions { justify-content: space-between; align-items: baseline; gap: 20px; }
+.gallery-home-return {
+  color: #8a9098;
+  font-size: 11px;
+  line-height: 1.35;
+  border-bottom: 1px solid #c7cad0;
+}
+.gallery-home-return:hover,
+.gallery-home-return:focus-visible { color: #555c66; border-color: #8a9098; }
+.gallery-home-return:focus-visible { outline: 1px solid #8f98a4; outline-offset: 3px; }

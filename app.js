@@ -537,7 +537,6 @@ const galleryState = new Map();
 let topCategoryButtonsVisible = false;
 let pendingOpenWorkId = null;
 let pendingOpenEnabled = false;
-let workListLocationRestored = false;
 const detailPageVersion = "20260624a";
 
 function appendPageVersion(href) {
@@ -983,7 +982,6 @@ function renderWorkShopCta(article, work) {
   }
 
   const shopUrl = getWorkShopUrl(work);
-  const shopStatus = getWorkShopStatus(work);
   shopBlock.innerHTML = "";
   const placeShopBlock = () => {
     const categoryCta = caption.querySelector("[data-selected-category-cta]");
@@ -993,36 +991,19 @@ function renderWorkShopCta(article, work) {
     else caption.appendChild(shopBlock);
   };
 
-  if (shopStatus === "sold_out") {
-    const status = document.createElement("span");
-    status.className = "work-detail-shop-status is-sold-out";
-    status.dataset.workShopCta = "true";
-    status.dataset.i18n = "work_shop_sold_out";
-    status.textContent = uiT("work_shop_sold_out", "Sold out");
-    shopBlock.appendChild(status);
-    placeShopBlock();
-    return;
-  }
-
-  if (shopStatus !== "available" || !shopUrl) {
-    const status = document.createElement("span");
-    status.className = "work-detail-shop-status is-preparing";
-    status.dataset.workShopCta = "true";
-    status.dataset.i18n = "work_shop_preparing";
-    status.textContent = uiT("work_shop_preparing", "販売準備中");
-    shopBlock.appendChild(status);
-    placeShopBlock();
+  if (!shopUrl) {
+    shopBlock.remove();
     return;
   }
 
   const link = document.createElement("a");
   link.className = "work-detail-shop-cta";
   link.dataset.workShopCta = "true";
-  link.dataset.i18n = "work_shop_available";
+  link.dataset.i18n = "work_shop_cta";
   link.href = shopUrl;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
-  link.textContent = uiT("work_shop_available", "販売中　販売ページを見る →");
+  link.textContent = uiT("work_shop_cta", "販売ページを見る →");
   shopBlock.appendChild(link);
   placeShopBlock();
 }
@@ -1411,25 +1392,6 @@ function setupWorkDetailBackLink() {
     }
   } catch (_) {
     // keep generated fallback href
-  }
-}
-
-function restoreWorkListLocation() {
-  if (workListLocationRestored) return;
-  if (/\/work-[^/]+\.html(?:[?#].*)?$/.test(window.location.pathname)) return;
-  try {
-    const saved = sessionStorage.getItem("work-list-return-url") || "";
-    const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    if (!saved || saved !== current) return;
-    const returnState = getWorkListReturnState();
-    const scroll = Number.parseInt(String(returnState?.scroll ?? sessionStorage.getItem("work-list-return-scroll") ?? ""), 10);
-    if (!Number.isFinite(scroll) || scroll <= 0) return;
-    workListLocationRestored = true;
-    window.requestAnimationFrame(() => {
-      window.scrollTo({ top: scroll, behavior: "auto" });
-    });
-  } catch (_) {
-    // ignore storage failures
   }
 }
 
@@ -2042,6 +2004,8 @@ function renderFeatureImages() {
   const pool = shuffle([...large, ...shuffle(candidates.filter((work) => !large.includes(work))).slice(0, 5 - large.length)]);
   if (!pool.length) return;
   const detailLinks = [...document.querySelectorAll('[data-feature-detail-link]')];
+  const progress = document.querySelector('[data-hero-time-fill]');
+  let progressAnimation = null;
   const events = new AbortController();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let index = 0;
@@ -2055,10 +2019,16 @@ function renderFeatureImages() {
   let animations = [];
   let incoming = null;
   const ready = new Map();
+  const loadedImages = new Map();
+  let dragPreview = null;
   const preload = (work) => {
     if (!ready.has(work.id)) ready.set(work.id, new Promise((resolve) => {
       const next = new Image();
-      next.onload = () => resolve(next);
+      next.onload = async () => {
+        try { await next.decode?.(); } catch (_) { /* A loaded image is still usable. */ }
+        loadedImages.set(work.id, next);
+        resolve(next);
+      };
       next.onerror = () => resolve(null);
       next.src = getWorkListImagePath(work.image || work.images?.[0]);
     }));
@@ -2079,7 +2049,19 @@ function renderFeatureImages() {
   };
   const schedule = () => {
     clearTimeout(timer);
-    if (!stopped && !held && !document.hidden) timer = setTimeout(() => advance(), 5000);
+    progressAnimation?.cancel();
+    progressAnimation = null;
+    if (!stopped && !held && !document.hidden && pool.length > 1) {
+      if (progress && !reduced.matches && typeof progress.animate === 'function') {
+        progressAnimation = progress.animate([
+          { transform: 'scaleX(0)' }, { transform: 'scaleX(1)' },
+        ], { duration: 4000, easing: 'linear', fill: 'forwards' });
+      }
+      timer = setTimeout(() => {
+        progressAnimation?.finish();
+        advance();
+      }, 4000);
+    }
   };
   const advance = async (direction = 1, manual = false) => {
     if (stopped || busy || (held && !manual) || document.hidden || pool.length < 2) return;
@@ -2095,11 +2077,15 @@ function renderFeatureImages() {
         incoming.alt = '';
         incoming.setAttribute('aria-hidden', 'true');
         link.append(incoming);
-        const options = { duration: 450, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'both' };
+        const slideDirection = manual ? direction : -1;
+        const options = { duration: manual ? 120 : 450, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'both' };
         animations = [
-          image.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-direction * 100}%)` }], options),
-          incoming.animate([{ transform: `translateX(${direction * 100}%)` }, { transform: 'translateX(0)' }], options),
+          image.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-slideDirection * 100}%)` }], options),
+          incoming.animate([{ transform: `translateX(${slideDirection * 100}%)` }, { transform: 'translateX(0)' }], options),
         ];
+        // The bar is already full when the slide starts; the next cycle resets it.
+        progressAnimation?.cancel();
+        progressAnimation = null;
         await Promise.all(animations.map((animation) => animation.finished));
       }
       if (stopped) return;
@@ -2111,6 +2097,73 @@ function renderFeatureImages() {
     } finally {
       incoming?.remove();
       incoming = null;
+      animations.forEach((animation) => animation.cancel());
+      animations = [];
+      busy = false;
+      moving = false;
+      schedule();
+    }
+  };
+  const clearDrag = () => {
+    dragPreview?.element.remove();
+    dragPreview = null;
+    image.style.transform = '';
+    link.classList.remove('is-hero-dragging');
+  };
+  const paintDrag = () => {
+    if (!pointer?.horizontal || stopped || busy) return;
+    const direction = pointer.dx < 0 ? 1 : -1;
+    const targetIndex = (index + direction + pool.length) % pool.length;
+    const loaded = loadedImages.get(pool[targetIndex].id);
+    const offset = Math.max(-pointer.width, Math.min(pointer.width, pointer.dx));
+    pointer.offset = offset;
+    if (dragPreview?.direction !== direction) {
+      dragPreview?.element.remove();
+      dragPreview = null;
+    }
+    if (!dragPreview && loaded) {
+      const element = loaded.cloneNode();
+      element.alt = '';
+      element.setAttribute('aria-hidden', 'true');
+      element.className = 'hero-drag-preview';
+      link.append(element);
+      dragPreview = { element, direction, targetIndex, loaded };
+    }
+    link.classList.add('is-hero-dragging');
+    image.style.transform = `translate3d(${offset}px, 0, 0)`;
+    if (dragPreview) dragPreview.element.style.transform = `translate3d(${offset + direction * pointer.width}px, 0, 0)`;
+  };
+  const finishDrag = async (gesture, commit) => {
+    if (busy) { clearDrag(); schedule(); return; }
+    busy = true;
+    moving = true;
+    const preview = dragPreview;
+    const offset = gesture.offset || 0;
+    const direction = offset < 0 ? 1 : -1;
+    const canCommit = commit && Boolean(preview);
+    const end = canCommit ? -direction * gesture.width : 0;
+    try {
+      if (!reduced.matches && typeof image.animate === 'function') {
+        const options = { duration: 120, easing: 'ease-out', fill: 'both' };
+        animations = [image.animate([
+          { transform: `translate3d(${offset}px, 0, 0)` },
+          { transform: `translate3d(${end}px, 0, 0)` },
+        ], options)];
+        if (preview) animations.push(preview.element.animate([
+          { transform: `translate3d(${offset + direction * gesture.width}px, 0, 0)` },
+          { transform: `translate3d(${end + direction * gesture.width}px, 0, 0)` },
+        ], options));
+        await Promise.all(animations.map((animation) => animation.finished));
+      }
+      if (canCommit && !stopped) {
+        image.src = preview.loaded.src;
+        index = preview.targetIndex;
+        refresh();
+      }
+    } catch (_) {
+      // Cancellation keeps the currently committed image and link.
+    } finally {
+      clearDrag();
       animations.forEach((animation) => animation.cancel());
       animations = [];
       busy = false;
@@ -2133,8 +2186,10 @@ function renderFeatureImages() {
     held = true;
     suppressClick = false;
     clearTimeout(timer);
+    if (moving) progressAnimation?.finish();
+    else progressAnimation?.pause();
     animations.forEach((animation) => animation.finish());
-    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0 };
+    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0, offset: 0, horizontal: false, width: Math.max(1, link.getBoundingClientRect().width) };
     link.setPointerCapture?.(event.pointerId);
     link.classList.add('is-hero-held');
   });
@@ -2142,9 +2197,11 @@ function renderFeatureImages() {
     if (!pointer || event.pointerId !== pointer.id) return;
     pointer.dx = event.clientX - pointer.x;
     pointer.dy = event.clientY - pointer.y;
-    if (Math.abs(pointer.dx) > 10 && Math.abs(pointer.dx) > Math.abs(pointer.dy)) {
+    if (!pointer.horizontal && Math.abs(pointer.dx) > 6 && Math.abs(pointer.dx) > Math.abs(pointer.dy)) pointer.horizontal = true;
+    if (pointer.horizontal) {
       suppressClick = true;
       if (event.cancelable) event.preventDefault();
+      paintDrag();
     }
   });
   const release = (event, cancelled = false) => {
@@ -2156,11 +2213,14 @@ function renderFeatureImages() {
     if (link.hasPointerCapture?.(event.pointerId)) link.releasePointerCapture(event.pointerId);
     const dx = Number.isFinite(event.clientX) ? event.clientX - gesture.x : gesture.dx;
     const dy = Number.isFinite(event.clientY) ? event.clientY - gesture.y : gesture.dy;
-    if (!cancelled && Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
+    if (gesture.horizontal) {
       suppressClick = true;
-      advance(dx < 0 ? 1 : -1, true);
+      const commit = !cancelled && Math.abs(dx) >= Math.min(40, gesture.width * 0.12) && Math.abs(dx) > Math.abs(dy);
+      finishDrag(gesture, commit);
+    } else {
+      clearDrag();
+      schedule();
     }
-    schedule();
   };
   on(link, 'pointerup', (event) => release(event));
   on(link, 'pointercancel', (event) => release(event, true));
@@ -2171,6 +2231,7 @@ function renderFeatureImages() {
   on(document, 'visibilitychange', () => {
     if (document.hidden) {
       clearTimeout(timer);
+      progressAnimation?.pause();
       if (pointer) release({ pointerId: pointer.id }, true);
     } else schedule();
   });
@@ -2182,16 +2243,18 @@ function renderFeatureImages() {
   link.classList.add('hero-swipe-stage');
   refresh();
   preload(pool[0]).then((loaded) => {
-    if (loaded && !stopped && index === 0 && !moving) image.src = loaded.src;
+    if (loaded && !stopped && index === 0 && !moving && !pointer?.horizontal) image.src = loaded.src;
   });
   pool.slice(1).forEach(preload);
   schedule();
   featureCarousel = { link, refresh, stop() {
     stopped = true;
     clearTimeout(timer);
+    progressAnimation?.cancel();
     events.abort();
     animations.forEach((animation) => animation.cancel());
     incoming?.remove();
+    clearDrag();
   } };
 }
 
@@ -2414,7 +2477,6 @@ function renderGallery() {
   attachGalleryLayoutControls();
   attachGallerySortControls();
   autoOpenWorkFromQuery();
-  restoreWorkListLocation();
 }
 
 function autoOpenWorkFromQuery() {
@@ -2438,11 +2500,11 @@ function removePaginationControls(gallery, galleryId) {
 function getNextGalleryCategory(galleryId) {
   const pairs = {
     'hanga-wood': ['hanga-copper.html', 'nav_copper', '銅版画'],
-    'hanga-copper': ['hanga-wood.html', 'nav_wood', '木版画'],
+    'hanga-copper': ['digital-illustration.html', 'nav_digital_illustration', 'イラスト'],
     'digital-illustration': ['digital-mini-chara.html', 'nav_digital_mini_chara', 'ミニキャラ'],
-    'digital-mini-chara': ['digital-illustration.html', 'nav_digital_illustration', 'イラスト'],
+    'digital-mini-chara': ['manga-4koma.html', 'nav_manga_4koma', '四コマ'],
     'manga-4koma': ['manga-story.html', 'nav_manga_story', 'ストーリー'],
-    'manga-story': ['manga-4koma.html', 'nav_manga_4koma', '四コマ'],
+    'manga-story': ['hanga-wood.html', 'nav_wood', '木版画'],
   };
   return pairs[galleryId] || null;
 }

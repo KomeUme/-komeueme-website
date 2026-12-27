@@ -183,11 +183,11 @@
 
 - Expanded header menu dismissal: clicking page background or non-interactive header whitespace closes menu-open and resets aria-expanded. Keep the menu body, toggle button, brand link, shop link and language/control clicks untouched. Do not restrict dismissal to a viewport width while a menu is open.
 
-- Gallery pagination: on the final page only, append a native > link after the page numbers to cycle wood/copper, illustration/mini-character, and four-panel/story manga. Render it for a single-page gallery too. Use only an inquiry-style > chevron inside a square matching the numbered page buttons. The chevron is 15px (smaller than the original 18px) and muted gray; do not show destination text visually. Include the localized destination in aria-label/title. Do not intercept this link with numbered-page button handlers; Selected Works is excluded.
+- Gallery pagination: on the final page only, append a native > link after the page numbers to cycle all six lists in one sequence: woodblock -> intaglio -> digital illustration -> mini-character -> four-panel manga -> story manga -> woodblock. Do not loop within the parent category. Render it for a single-page gallery too. Use only an inquiry-style > chevron inside a square matching the numbered page buttons. The chevron is 15px (smaller than the original 18px) and muted gray; do not show destination text visually. Include the localized destination in aria-label/title. Do not intercept this link with numbered-page button handlers; Selected Works is excluded.
 
 - In portfolio list captions, show a literal ASCII hyphen (-) when size is empty; keep the source data empty and preserve the size row alignment.
 
-- Hero slideshow: cycle five published works every 5000ms using a 450ms right-to-left swipe; no visible pause/play label. Holding the image temporarily pauses auto rotation, and release restarts a full 5-second wait. Horizontal held drag/swipe moves to next (left swipe) or previous (right swipe), with reversed animation for previous. Suppress click-through after drags, preserve normal tap-to-detail and vertical page scrolling. Cancelled gestures/focus loss must release the hold. Keep preload, image/detail-link synchronization, reduced-motion immediate changes and timer cleanup on rerender.
+- Hero slideshow: cycle five published works every 4000ms using a 450ms right-to-left swipe; no visible pause/play label. Holding the image temporarily pauses auto rotation, and release restarts a full 4-second wait. Horizontal held drag/swipe moves to next (left swipe) or previous (right swipe), with reversed animation for previous. Suppress click-through after drags, preserve normal tap-to-detail and vertical page scrolling. Cancelled gestures/focus loss must release the hold. Keep preload, image/detail-link synchronization, reduced-motion immediate changes and timer cleanup on rerender.
 
 - Mobile home (<=760px): hide the introduction statement block and place the existing hero directly below the author name/field, followed by news and Selected Works. Use shared grid areas rather than duplicating the hero DOM; retain its timer/hold/swipe handlers. Desktop retains the existing introduction and two-column hero. Statement text remains available in the source and Profile.
 
@@ -195,10 +195,23 @@
 
 - Mobile home trial: hide Selected Works at <=760px without deleting its data/desktop rendering. Enlarge hero frame height by 1.5x (315px <=520px; 360px at 521-760px), retaining contain and existing gestures. Category buttons stay two columns with a small muted English subtitle below the Japanese name; hide duplicate subtitles when page language is English. Desktop stays unchanged.
 
-- Mobile home refinement: center the Japanese category heading at the geometric middle of each button, with a small muted English subtitle below. Hide only the hero BASE text link on mobile (keep the header shop icon). Keep the detail link label as View Details > in both languages. Hero frame height is min(378px, 60svh) <=520px and min(432px, 60svh) at 521-760px, so the extra 1.2x enlargement remains viewport-bounded; preserve contain.
+- Mobile home refinement: center the Japanese category heading at the geometric middle of each button, with a small muted English subtitle below. Hide only the hero BASE text link on mobile (keep the header shop icon). Keep the detail link label as View Details > in both languages. Hero frame height is min(454px, 72svh) <=520px and min(518px, 72svh) at 521-760px, so the extra 1.2x enlargement remains viewport-bounded; preserve contain.
 
 - Mobile category heading fine adjustment: raise only the Japanese/main heading by 2px from the centered grid position; preserve subtitle placement and button dimensions.
 
 - Mobile home category group has no outer frame or inset padding. Individual category buttons use a slightly darker 1px #c4c9cf border, 6px corner radius and solid white background. Preserve the two-column layout, existing gaps, label positions and tap targets; do not add heavy borders or shadows.
 
 - Profile basic-information card includes the canonical profile-data.json statement below birth/origin, with the small heading 制作について (profile_statement_title). Generate it with generate-profile-assets.py; use intro_statement_body for the existing Japanese/English translation. Do not duplicate it in another card. The artist CV already contains the statement.
+
+- Manual hero swipes follow the finger/pointer during pointermove using direct translate3d transforms and preloaded/decoded adjacent images. Use a short 120ms release settle (or immediate reduced-motion change), not the 450ms automatic transition. Automatic timing remains 4000ms/450ms. Cache frame width at pointerdown, avoid per-move layout reads, preserve vertical scroll and normal tap, and clear temporary layers/transforms on cancel/stop.
+
+- Hero timing indicator: 3px pale gray (#d3d7dc), grows left-to-right over exactly 4000ms. At timeout force the bar to its endpoint before starting the automatic image transition. Reset it as the slide starts, then start the next 4-second growth after the new image commits. Automatic images travel left-to-right over 450ms; manual drag still follows the finger in either direction with 120ms settle. Preserve hold/hidden-page pauses and reduced-motion behavior.
+
+- Mobile home category main labels are 17px (previously 15px); preserve the existing small English subtitles, 84px minimum button height and 2px upward heading offset.
+
+- Artwork detail sales links do not display stock statuses or depend on shopStatus. If shopUrl exists, show only 販売ページを見る → (work_shop_cta) linking to the existing product URL; otherwise render no sales block. Preserve stock fields in data. Static generation and runtime rendering must match.
+- All ordinary gallery pages include a muted 11px トップページに戻る link at the bottom left, alongside the existing back-to-top control on the right. Do not add this return-home link to the home gallery or artwork detail pages.
+- The December 28 countdown fracture trial was cancelled: no cracks or fragments; retain the plain pale 3px progress bar and synchronized timing.
+
+
+- Every public document loads page-entry.js in the head to disable native scroll restoration and reset scroll to (0,0) on DOM ready/load/pageshow, including BFCache. Do not restore stored list scroll positions on document entry. Keep pagination/sort/thumbnail and other user-triggered same-document scrolling intact. Preserve list URL/order metadata for detail navigation, not scroll restoration.
