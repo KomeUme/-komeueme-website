@@ -2010,6 +2010,59 @@ main {
   min-width: 0;
 }
 
+.related-works {
+  margin: clamp(44px, 6vw, 76px) auto 40px;
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+}
+.related-works h2, .related-grid, .related-controls {
+  max-width: 660px;
+  margin-inline: auto;
+}
+.related-works h2 {
+  margin-block: 0 16px;
+  font: 400 clamp(16px, 1.6vw, 19px)/1.5 "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
+.related-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc(30% - 14.4px);
+  gap: 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.related-grid::-webkit-scrollbar { display: none; }
+.related-grid.mouse-scroll { scroll-snap-type: none; }
+.related-grid.is-dragging a { cursor: grabbing; }
+.related-grid a:focus-visible { outline-offset: -2px; }
+@media (max-width: 760px) {
+  .related-grid { grid-auto-columns: calc((100% - 20px) / 3); gap: 10px; }
+}
+.related-grid a {
+  scroll-snap-align: start;
+  color: #454b54;
+  text-decoration: none;
+  font-size: clamp(12px, 1.25vw, 14px);
+  overflow-wrap: anywhere;
+}
+.related-grid img {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #fff;
+  padding: clamp(5px, 1vw, 12px);
+  border-radius: 6px;
+  margin-bottom: 7px;
+}
+.related-grid a:is(:hover, :focus-visible) span { text-decoration: underline; }
+
 .work-detail-header {
   display: flex;
   align-items: flex-end;
@@ -4863,7 +4916,7 @@ main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { 
 .accessory-preview {
   color: var(--ink);
 }
-.accessory-controls {
+:is(.accessory-controls, .related-controls) {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
@@ -4888,7 +4941,7 @@ main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { 
   font: 400 11px/1.4 "Helvetica Neue", "Hiragino Sans", sans-serif;
   white-space: nowrap;
 }
-.accessory-controls button {
+:is(.accessory-controls, .related-controls) button {
   flex: 0 0 36px;
   height: 36px;
   padding: 0 0 3px;
@@ -4899,7 +4952,7 @@ main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { 
   font: 24px/1 Georgia, serif;
   cursor: pointer;
 }
-.accessory-controls button:disabled { opacity: .35; cursor: default; }
+:is(.accessory-controls, .related-controls) button:disabled { opacity: .35; cursor: default; }
 .accessory-preview > p { margin: 6px 0 18px; font-size: 13px; color: #898989; }
 #accessory-cards {
   display: grid;
@@ -4926,7 +4979,7 @@ main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { 
   isolation: isolate;
   overflow: hidden;
   scroll-snap-align: start;
-  aspect-ratio: 5 / 6;
+  aspect-ratio: 1;
   border-radius: 14px;
   padding: clamp(20px, 2vw, 28px);
   background: #ece6da;
@@ -4993,8 +5046,82 @@ main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { 
   bottom: 98%;
 }
 @media (max-width: 640px) {
-  #accessory-cards { grid-auto-columns: min(84%, 324px); gap: 12px; }
+  #accessory-cards { grid-auto-columns: min(77%, 324px); gap: 12px; }
   .accessory-card h3 { font-size: 18px; }
   .accessory-cover p { font-size: 13px; }
 }
 html[lang="ja"] .accessory-cover p { white-space: pre-line; }
+
+.archive-preview {
+  margin-bottom: 32px;
+  padding-bottom: 40px;
+  border-bottom: 1px solid var(--line);
+}
+.archive-preview h2 {
+  margin: 0 0 18px;
+  font: 400 clamp(18px, 2vw, 24px)/1.4 "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
+.archive-preview small { margin-left: 14px; color: #777d85; font: 13px Georgia, serif; }
+html[lang="en"] .archive-preview small { display: none; }
+.archive-preview a { display: block; text-decoration: none; color: #585e65; }
+.archive-link { display: block; margin-top: 14px; font-size: 14px; text-align: right; }
+.archive-link::after { content: "〉"; margin-left: 12px; }
+.archive-preview a:hover .archive-link { text-decoration: underline; }
+
+/* Temporary gallery illustration, separate from the historical exhibition records. */
+.archive-room {
+  position: relative;
+  overflow: hidden;
+  height: clamp(184px, 30vw, 350px);
+  background: linear-gradient(178deg, #aaa59b 68%, #c9c3b9 80%, #e4e1da);
+}
+.archive-wall {
+  position: absolute;
+  inset: 0 0 18%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4%;
+  background: radial-gradient(ellipse at 50% 25%, #fff, #ecebe6 60%, #c2c0b9);
+  box-shadow: 0 4px 6px #2926223b;
+}
+.archive-wall::before, .archive-wall::after {
+  content: "";
+  position: absolute;
+  inset: 0 91% -20% 0;
+  background: linear-gradient(100deg, #f8f7f3, #cecdc7);
+  clip-path: polygon(0 0,100% 0,100% 83%,0 100%);
+}
+.archive-wall::after { inset: 0 0 -20% 91%; transform: scaleX(-1); }
+.archive-wall img { height: 66%; width: auto; max-width: none; box-shadow: 2px 4px 6px #211f1c50; }
+.archive-wall img:nth-child(even) { height: 45%; }
+.archive-wall img:nth-child(5) { height: 56%; }
+.archive-room::after {
+  content: "";
+  position: absolute;
+  inset: 83% 29% 10%;
+  background: linear-gradient(#aa7952 65%, #795037 65%);
+  box-shadow: 0 9px 9px #493e3344;
+  transform: perspective(80px) rotateX(30deg);
+}
+.archive-page figure { margin: 24px 0 48px; }
+.archive-page figcaption { margin-top: 10px; color: #72767b; font-size: 13px; }
+.archive-year {
+  display: grid;
+  grid-template-columns: 18% 1fr;
+  padding: 28px 0;
+  border-top: 1px solid var(--line);
+}
+.archive-year h2 { margin: 0; font: 400 24px Georgia, serif; }
+.archive-year ul { list-style: none; padding: 0; margin: 0; }
+.archive-year li { display: grid; grid-template-columns: 5.5em 1fr; line-height: 1.8; font-size: 14px; }
+.archive-year li + li { margin-top: 16px; }
+.archive-year li > :first-child { color: #717681; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .archive-wall img:nth-child(even) { display: none; }
+  .archive-wall img { height: 58%; }
+  .archive-wall { gap: 5%; }
+  .archive-link { font-size: 13px; }
+  .archive-year { grid-template-columns: 1fr; gap: 20px; }
+  .archive-year li { font-size: 13px; }
+}

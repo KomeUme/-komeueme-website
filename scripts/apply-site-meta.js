@@ -12,6 +12,7 @@ const privacyVersion = "20260704a";
 const pageMeta = {
   "index.html": ["米鵜めえ｜木版画作家・公式ポートフォリオ", "木版画作家・米鵜めえの公式ポートフォリオ。木版画を中心とした作品、展示情報、受賞歴・略歴を掲載しています。", defaultImage],
   "about.html": ["About | Kome Ume", "米鵜めえのSNSと仕事に関する連絡先。", defaultImage],
+  "exhibitions.html": ["展示アーカイブ | Kome Ume", "米鵜めえの個展・グループ展・公募展の記録。", defaultImage],
   "profile.html": ["Profile | Kome Ume", "米鵜めえの略歴、受賞歴、展示歴、学歴。", defaultImage],
   "privacy.html": ["プライバシーポリシー | Kome Ume", "Kome Umeウェブサイトにおける個人情報の取り扱いについて。", defaultImage],
   "404.html": ["ページが見つかりません | Kome Ume", "指定されたページは見つかりませんでした。", defaultImage],
@@ -118,6 +119,25 @@ function applyFooter(html) {
   return html.replace(/<footer>(?:<span>© Kome Ume<\/span><a class="footer-privacy-link"[\s\S]*?<\/a>|© Kome Ume)<\/footer>/, footer);
 }
 
+function applyArchive(html) {
+  const { exhibitions } = JSON.parse(fs.readFileSync(path.join(root, "profile-data.json"), "utf8"));
+  const years = new Map();
+  for (const { date, text } of exhibitions) {
+    const year = date.slice(0, 4);
+    if (!years.has(year)) years.set(year, []);
+    const month = date.slice(5, -1);
+    years.get(year).push(`        <li><span>${escapeAttribute(month)}<span lang="ja">月</span></span><span lang="ja">${escapeAttribute(text)}</span></li>`);
+  }
+  const sections = [...years].map(([year, rows]) => `    <section class="archive-year" data-reveal-group>
+      <h2>${escapeAttribute(year)}</h2>
+      <ul>
+${rows.join("\n")}
+      </ul>
+    </section>`);
+  return html.replace(/<!-- archive:start -->[\s\S]*?<!-- archive:end -->/, () =>
+    ["<!-- archive:start -->", ...sections, "    <!-- archive:end -->"].join("\n"));
+}
+
 function main() {
   const works = loadWorks();
   const files = fs.readdirSync(root).filter((file) => file.endsWith(".html"));
@@ -128,6 +148,7 @@ function main() {
     let html = fs.readFileSync(filePath, "utf8");
     if (/<meta name="robots" content="noindex, follow">/.test(html)) continue;
     html = applyMeta(html, buildMeta(file, title, description, image));
+    if (file === "exhibitions.html") html = applyArchive(html);
     html = applyFooter(html);
     fs.writeFileSync(filePath, html);
   }

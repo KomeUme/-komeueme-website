@@ -729,6 +729,96 @@ function getWorkDetailPagePath(work, workIds = null, source = "") {
   return `${basePath}?${params.toString()}`;
 }
 
+// Curated by work ID. Unpublished or missing selections are filled from the same gallery first.
+const relatedWorkIds = {
+  "01": ["25", "07", "38", "14", "27"],
+  "02": ["04", "13", "08", "29", "32"],
+  "03": ["09", "27", "23", "01", "10"],
+  "04": ["13", "24", "02", "22", "06"],
+  "05": ["29", "08", "12", "15", "19"],
+  "06": ["19", "21", "39", "28", "12"],
+  "07": ["14", "01", "18", "28", "25"],
+  "08": ["20", "05", "02", "17", "28"],
+  "09": ["03", "16", "10", "15", "17"],
+  "10": ["11", "27", "39", "09", "03"],
+  "11": ["27", "10", "25", "01", "13"],
+  "12": ["30", "21", "19", "15", "06"],
+  "13": ["26", "04", "29", "02", "24"],
+  "14": ["07", "18", "38", "27", "11"],
+  "15": ["12", "05", "26", "30", "09"],
+  "16": ["17", "09", "21", "03", "19"],
+  "17": ["16", "31", "20", "09", "12"],
+  "18": ["14", "07", "01", "21", "38"],
+  "19": ["06", "12", "28", "21", "20"],
+  "20": ["08", "17", "05", "12", "28"],
+  "21": ["12", "30", "06", "19", "16"],
+  "22": ["23", "24", "39", "41", "13"],
+  "23": ["22", "24", "03", "39", "41"],
+  "24": ["22", "23", "04", "43", "13"],
+  "25": ["01", "27", "11", "14", "38"],
+  "26": ["29", "13", "15", "28", "11"],
+  "27": ["11", "03", "10", "14", "25"],
+  "28": ["06", "19", "32", "29", "07"],
+  "29": ["26", "05", "13", "08", "02"],
+  "30": ["12", "21", "15", "19", "26"],
+  "31": ["17", "38", "32", "20", "16"],
+  "32": ["28", "31", "42", "07", "06"],
+  "33": ["34", "35", "36", "37", "43"],
+  "34": ["33", "37", "35", "36", "38"],
+  "35": ["36", "33", "37", "34", "38"],
+  "36": ["35", "37", "34", "33", "23"],
+  "37": ["36", "34", "33", "35", "14"],
+  "38": ["14", "01", "47", "46", "25"],
+  "39": ["41", "42", "06", "22", "10"],
+  "41": ["39", "43", "42", "22", "06"],
+  "42": ["43", "41", "32", "04", "13"],
+  "43": ["42", "51", "41", "22", "24"],
+  "44": ["47", "50", "51", "52", "45"],
+  "45": ["48", "49", "46", "47", "50"],
+  "46": ["49", "48", "45", "38", "47"],
+  "47": ["45", "46", "38", "49", "44"],
+  "48": ["45", "46", "49", "50", "47"],
+  "49": ["46", "47", "48", "45", "50"],
+  "50": ["44", "48", "52", "46", "45"],
+  "51": ["43", "44", "52", "50", "47"],
+  "52": ["50", "51", "44", "48", "43"],
+};
+
+function renderRelatedWorks(article, work) {
+  const selected = relatedWorkIds[work.id] || [];
+  const gallery = getWorkListPagePath(work);
+  const byId = new Map(publishedWorks.map(item => [item.id, item]));
+  const sameGallery = publishedWorks.filter(item => getWorkListPagePath(item) === gallery);
+  const candidates = [...selected, ...sameGallery.map(item => item.id), ...byId.keys()];
+  const items = [...new Set(candidates)].map(id => byId.get(id))
+    .filter(item => item && item !== work && (item.image || item.images?.[0])).slice(0, 5);
+  if (!items.length) return;
+  let section = document.querySelector(".related-works");
+  if (!section) {
+    section = document.createElement("section");
+    section.className = "related-works";
+    section.dataset.revealGroup = "";
+    section.setAttribute("aria-labelledby", "related-title");
+    article.after(section);
+    section.innerHTML = '<h2 id="related-title"></h2><div class="related-grid" id="related-cards"></div>' +
+      '<div class="related-controls"><button type="button" aria-controls="related-cards">‹</button><button type="button" aria-controls="related-cards">›</button></div>';
+    setupCardRail(section.querySelector(".related-grid"));
+  }
+  section.querySelector("h2").textContent = uiT("related_works", "関連作品");
+  const buttons = section.querySelectorAll("button");
+  buttons[0].ariaLabel = uiT("prev_work", "前の作品");
+  buttons[1].ariaLabel = uiT("next_work", "次の作品");
+  const rail = section.querySelector(".related-grid");
+  rail.innerHTML = items.map(item => {
+      const image = getWorkListImagePath(item.image || item.images[0]);
+      return `<a href="${escapeHtml(getWorkDetailPagePath(item, null, "related"))}">
+        ${getResponsiveListImageMarkup(image, "", ' loading="lazy"')}
+        <span data-reveal-text>${escapeHtml(workText(item, "title") || item.title)}</span>
+      </a>`;
+    }).join("");
+  rail.dispatchEvent(new Event("scroll"));
+}
+
 function renderWorkDetailPage() {
   const article = document.querySelector(".work-detail[data-work-id]");
   if (!article || !Array.isArray(works) || !works.length) return;
@@ -779,6 +869,7 @@ function renderWorkDetailPage() {
   const captionText = article.querySelector(".caption-text");
   if (captionText) captionText.textContent = withFallback(caption);
 
+  renderRelatedWorks(article, work);
   const returnState = getWorkListReturnState(workId);
   renderSelectedWorksCategoryCta(article, work, returnState);
   renderWorkShopCta(article, work);
@@ -1148,8 +1239,7 @@ function updateWorkDetailPager(work, returnState) {
   const pager = document.querySelector(".work-detail-pager");
   if (!pager) return;
 
-  const pagerLinks = pager.querySelectorAll("a");
-  if (!pagerLinks.length) return;
+  const related = getWorkDetailSourceParam() === "related";
 
   const urlWorkIds = (() => {
     try {
@@ -1161,11 +1251,15 @@ function updateWorkDetailPager(work, returnState) {
       return [];
     }
   })();
-  const candidateWorkIds = urlWorkIds.length
-    ? urlWorkIds
-    : Array.isArray(returnState?.workIds) && returnState.workIds.length
-      ? returnState.workIds.map((id) => String(id ?? "")).filter(Boolean)
-      : getTopSelectedWorkIds();
+  let candidateWorkIds = urlWorkIds;
+  if (!candidateWorkIds.length && related) {
+    const page = getWorkListPagePath(work);
+    const siblings = publishedWorks.filter(item => getWorkListPagePath(item) === page);
+    const galleryId = page.replace(".html", "");
+    candidateWorkIds = sortWorks(siblings, defaultGallerySort(galleryId), galleryId).map(item => item.id);
+  } else if (!candidateWorkIds.length) {
+    candidateWorkIds = returnState?.workIds?.length ? returnState.workIds.map(String) : getTopSelectedWorkIds();
+  }
   const workIds = candidateWorkIds.filter((id) => publishedWorks.some((item) => String(item.id) === id));
   if (!workIds.length) return;
 
@@ -1177,14 +1271,20 @@ function updateWorkDetailPager(work, returnState) {
   const nextId = currentIndex < workIds.length - 1 ? workIds[currentIndex + 1] : "";
   const prevSlot = pager.querySelector(".work-detail-pager-prev");
   const nextSlot = pager.querySelector(".work-detail-pager-next");
-  const prevLink = prevSlot?.querySelector("a");
-  const nextLink = nextSlot?.querySelector("a");
+  // A different sort order may need a link that the static page did not have.
+  const pagerLink = (slot, id) => {
+    if (!slot) return null;
+    return slot.querySelector("a") || (id ? slot.appendChild(document.createElement("a")) : null);
+  };
+  const prevLink = pagerLink(prevSlot, prevId);
+  const nextLink = pagerLink(nextSlot, nextId);
+  const pagerHref = item => getWorkDetailPagePath(item, urlWorkIds.length ? workIds : null, related ? "related" : "");
 
   if (prevLink) {
     if (prevId) {
       const prevWork = publishedWorks.find((item) => String(item?.id ?? "") === prevId);
       if (prevWork) {
-        prevLink.setAttribute("href", getWorkDetailPagePath(prevWork));
+        prevLink.setAttribute("href", pagerHref(prevWork));
         const key = getMangaSeriesPagerLabelKey(work, prevWork, "prev_work");
         prevLink.dataset.i18n = key;
         prevLink.textContent = getPagerLabelText(key);
@@ -1205,7 +1305,7 @@ function updateWorkDetailPager(work, returnState) {
     if (nextId) {
       const nextWork = publishedWorks.find((item) => String(item?.id ?? "") === nextId);
       if (nextWork) {
-        nextLink.setAttribute("href", getWorkDetailPagePath(nextWork));
+        nextLink.setAttribute("href", pagerHref(nextWork));
         const key = getMangaSeriesPagerLabelKey(work, nextWork, "next_work");
         nextLink.dataset.i18n = key;
         nextLink.textContent = getPagerLabelText(key);
@@ -1322,6 +1422,7 @@ function rememberWorkListLocation(workId, link = null) {
 }
 
 function getWorkListReturnState(workId = "") {
+  if (getWorkDetailSourceParam() === "related") return null;
   try {
     const raw = (workId && sessionStorage.getItem(`work-list-return-state:${workId}`))
       || sessionStorage.getItem("work-list-return-state")
@@ -1368,7 +1469,7 @@ function getTopSelectedWorkIds() {
 function setupWorkDetailBackLink() {
   const backLink = document.querySelector(".work-detail-back");
   const workId = document.querySelector(".work-detail")?.dataset.workId || "";
-  if (!backLink) return;
+  if (!backLink || getWorkDetailSourceParam() === "related") return;
   try {
     const returnState = getWorkListReturnState(workId);
     if (returnState?.galleryId === "top-selected") {
@@ -1449,11 +1550,16 @@ function syncGalleryAvailability(gallery, galleryId, hasWorks) {
   }
 }
 
-function getGallerySortMode(gallery, galleryId, prev) {
-  if (prev?.sortMode) return prev.sortMode;
+function defaultGallerySort(galleryId) {
+  if (["hanga-wood", "hanga-copper", "digital-illustration"].includes(galleryId)) return "recommended";
   if (galleryId === "digital-mini-chara") return "category";
   if (galleryId === "hanga" || galleryId.startsWith("hanga-")) return "size";
-  if (hasGallerySortControls(galleryId)) return "year";
+  return "year";
+}
+
+function getGallerySortMode(gallery, galleryId, prev) {
+  if (prev?.sortMode) return prev.sortMode;
+  if (hasGallerySortControls(galleryId) || galleryId.startsWith("hanga-")) return defaultGallerySort(galleryId);
   return gallery.dataset.sort || "default";
 }
 
@@ -1499,7 +1605,18 @@ function getPagerLabelText(key) {
   return uiT(key, fallbackMap[key] || "作品");
 }
 
+// New prints appear first in year order until they are placed in this sequence.
+const woodRecommendedIds = [
+  "30", "12", "26", "15", "32", "01", "31", "13", "05", "29", "25", "04", "14", "06", "27",
+  "11", "10", "07", "02", "08", "03", "09",
+];
+
 function sortWorks(list, sortMode, category) {
+  if (sortMode === "recommended") {
+    const byYear = sortWorks(list, "year", category);
+    if (category !== "hanga-wood") return byYear;
+    return byYear.sort((a, b) => woodRecommendedIds.indexOf(a.id) - woodRecommendedIds.indexOf(b.id));
+  }
   if (sortMode === "page") {
     if (category === "manga-4koma") {
       return [...list].sort((a, b) => {
@@ -1570,6 +1687,7 @@ function sortWorks(list, sortMode, category) {
 }
 
 function getGallerySortLabel(sortMode) {
+  if (sortMode === "recommended") return uiT("sort_recommended", "おすすめ順");
   if (sortMode === "page") return uiT("sort_page", "ページ順");
   if (sortMode === "story-asc") return uiT("sort_story_asc", "第一話から");
   if (sortMode === "story-desc") return uiT("sort_story_desc", "最新話から");
@@ -3510,12 +3628,17 @@ function requestMailchimpSubscribe(action, email) {
 function setupAccessoryPreview() {
   const rail = document.getElementById('accessory-cards');
   if (!rail) return;
-  const [prev, next] = document.querySelectorAll('button[aria-controls="accessory-cards"]');
+  setupCardRail(rail);
+}
+
+function setupCardRail(rail) {
+  const [prev, next] = rail.nextElementSibling.querySelectorAll("button");
   const sync = () => {
     prev.disabled = rail.scrollLeft <= 1;
     next.disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 1;
   };
   const move = (direction) => {
+    if (rail.children.length < 2) return;
     const step = rail.children[1].offsetLeft - rail.children[0].offsetLeft;
     const current = rail.scrollLeft / step;
     const target = direction > 0 ? Math.floor(current + .01) + 1 : Math.ceil(current - .01) - 1;
@@ -3525,24 +3648,34 @@ function setupAccessoryPreview() {
     });
   };
   let drag = null;
+  let dragged = false;
+  rail.addEventListener("dragstart", event => event.preventDefault());
+  rail.addEventListener("click", event => {
+    if (dragged && event.detail) event.preventDefault();
+  }, true);
   const endDrag = (event) => {
     if (!drag || (event.pointerId != null && event.pointerId !== drag.id)) return;
-    const { id } = drag;
+    const { id, target } = drag;
     drag = null;
     rail.classList.remove('is-dragging');
-    if (rail.hasPointerCapture(id)) rail.releasePointerCapture(id);
+    if (target.hasPointerCapture(id)) target.releasePointerCapture(id);
   };
   rail.addEventListener('pointerdown', (event) => {
+    dragged = false;
     rail.classList.toggle('mouse-scroll', event.pointerType === 'mouse');
     if (event.pointerType !== 'mouse' || event.button !== 0 || drag) return;
     event.preventDefault();
-    rail.setPointerCapture(event.pointerId);
-    drag = { id: event.pointerId, x: event.clientX, left: rail.scrollLeft };
-    rail.classList.add('is-dragging');
+    // Capture on the link to preserve an ordinary click, even on its image.
+    const target = event.target.closest("a") || rail;
+    target.setPointerCapture(event.pointerId);
+    drag = { id: event.pointerId, target, x: event.clientX, left: rail.scrollLeft };
   });
   rail.addEventListener('pointermove', (event) => {
     if (drag && event.pointerId === drag.id) {
       if (event.buttons === 0) return endDrag(event);
+      if (!dragged && Math.abs(event.clientX - drag.x) < 5) return;
+      dragged = true;
+      rail.classList.add('is-dragging');
       const limit = rail.scrollWidth - rail.clientWidth;
       drag.left = Math.max(0, Math.min(limit, drag.left + drag.x - event.clientX));
       drag.x = event.clientX;
