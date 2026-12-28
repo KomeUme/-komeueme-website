@@ -4712,7 +4712,7 @@ footer {
   .hero-detail-icon {
     display: block;
     flex: 0 0 22px;
-    color: #8d949d;
+    color: #a1a7af;
   }
   .hero-timed-links .hero-time-track {
     grid-area: 2 / 1 / 3 / -1;
@@ -4760,6 +4760,13 @@ footer {
   .mobile-hero-first .top-artist-field { margin-top: 8px; font-size: 12px; color: #707882; }
 }
 
+@media (min-width: 769px) {
+  .mobile-hero-first .top-hero {
+    margin-top: -10px;
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+  }
+}
 .hero-caption { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .mobile-hero-first .top-link-card {
@@ -4780,7 +4787,7 @@ footer {
     grid-template-columns: minmax(0, 1fr) clamp(284px, 33vw, 380px);
     grid-template-rows: 1fr auto auto auto 1fr;
     grid-template-areas: "art ." "art name" "art caption" "art categories" "art .";
-    gap: 0 clamp(22px, 3vw, 38px);
+    gap: 0 clamp(24px, 4vw, 52px);
   }
   .mobile-hero-first .top-name-block { grid-area: name; align-self: end; margin: 0; }
   .hero-caption {
@@ -4855,6 +4862,7 @@ main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { 
   align-items: flex-start;
   gap: 8px;
 }
+.accessory-head h2 small { font-size: clamp(14.5px, 1.4vw, 16px); }
 .accessory-tag {
   border: 1px solid #c4c9cf;
   border-radius: 4px;
@@ -4875,7 +4883,7 @@ main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { 
   cursor: pointer;
 }
 .accessory-controls button:disabled { opacity: .35; cursor: default; }
-.accessory-preview > p { margin: 6px 0 18px; font-size: 13px; color: #646973; }
+.accessory-preview > p { margin: 6px 0 18px; font-size: 13px; color: #898989; }
 #accessory-cards {
   display: grid;
   position: relative;
@@ -4888,8 +4896,14 @@ main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { 
   list-style: none;
   padding: 0 0 12px;
   margin: 0;
-  scrollbar-color: #c4c7ca transparent;
+  scrollbar-width: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
 }
+#accessory-cards::-webkit-scrollbar { display: none; }
+#accessory-cards.mouse-scroll { scroll-snap-type: none; }
+#accessory-cards.is-dragging { cursor: grabbing; }
 .accessory-card {
   position: relative;
   isolation: isolate;

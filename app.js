@@ -2172,6 +2172,11 @@ function renderFeatureImages() {
     const targetIndex = (index + direction + pool.length) % pool.length;
     const loaded = loadedImages.get(pool[targetIndex].id);
     const offset = Math.max(-pointer.width, Math.min(pointer.width, pointer.dx));
+    // Discard overshoot so reversing the mouse at an edge moves the slide immediately.
+    if (pointer.mouse) {
+      pointer.x += pointer.dx - offset;
+      pointer.dx = offset;
+    }
     pointer.offset = offset;
     if (dragPreview?.direction !== direction) {
       dragPreview?.element.remove();
@@ -2243,6 +2248,7 @@ function renderFeatureImages() {
   on(link, 'dragstart', (event) => event.preventDefault());
   on(link, 'pointerdown', (event) => {
     if (pointer || event.isPrimary === false || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    if (event.pointerType === 'mouse') event.preventDefault();
     held = true;
     suppressClick = false;
     clearTimeout(timer);
@@ -2251,6 +2257,7 @@ function renderFeatureImages() {
     animations.forEach((animation) => animation.finish());
     pointer = {
       id: event.pointerId, x: event.clientX, y: event.clientY, started: event.timeStamp,
+      mouse: event.pointerType === 'mouse',
       dx: 0, offset: 0, axis: null, width: Math.max(1, link.getBoundingClientRect().width),
     };
     link.setPointerCapture?.(event.pointerId);
@@ -2258,6 +2265,7 @@ function renderFeatureImages() {
   });
   on(link, 'pointermove', (event) => {
     if (!pointer || event.pointerId !== pointer.id) return;
+    if (pointer.mouse && event.buttons === 0) return release(event, true);
     pointer.dx = event.clientX - pointer.x;
     // Decide once: vertical drift late in a swipe must not undo the slide.
     if (!pointer.axis) {
@@ -3516,6 +3524,35 @@ function setupAccessoryPreview() {
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
     });
   };
+  let drag = null;
+  const endDrag = (event) => {
+    if (!drag || (event.pointerId != null && event.pointerId !== drag.id)) return;
+    const { id } = drag;
+    drag = null;
+    rail.classList.remove('is-dragging');
+    if (rail.hasPointerCapture(id)) rail.releasePointerCapture(id);
+  };
+  rail.addEventListener('pointerdown', (event) => {
+    rail.classList.toggle('mouse-scroll', event.pointerType === 'mouse');
+    if (event.pointerType !== 'mouse' || event.button !== 0 || drag) return;
+    event.preventDefault();
+    rail.setPointerCapture(event.pointerId);
+    drag = { id: event.pointerId, x: event.clientX, left: rail.scrollLeft };
+    rail.classList.add('is-dragging');
+  });
+  rail.addEventListener('pointermove', (event) => {
+    if (drag && event.pointerId === drag.id) {
+      if (event.buttons === 0) return endDrag(event);
+      const limit = rail.scrollWidth - rail.clientWidth;
+      drag.left = Math.max(0, Math.min(limit, drag.left + drag.x - event.clientX));
+      drag.x = event.clientX;
+      rail.scrollLeft = drag.left;
+    }
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    rail.addEventListener(type, endDrag);
+  }
+  window.addEventListener('blur', endDrag);
   prev.addEventListener('click', () => move(-1));
   next.addEventListener('click', () => move(1));
   rail.addEventListener('scroll', sync, { passive: true });
