@@ -2129,6 +2129,12 @@ function updateHeroInfo(work, title, reducedMotion) {
 
 let featureCarousel = null;
 
+function touchSlideCount(dx, width) {
+  const distance = Math.abs(dx);
+  if (distance < 18) return 0;
+  return distance >= width / 2 ? 2 : 1;
+}
+
 function renderFeatureImages() {
   const link = document.querySelector('[data-feature-image-link]');
   const image = link?.querySelector('[data-feature-image]');
@@ -2308,14 +2314,14 @@ function renderFeatureImages() {
     image.style.transform = `translate3d(${offset}px, 0, 0)`;
     if (dragPreview) dragPreview.element.style.transform = `translate3d(${offset + direction * pointer.width}px, 0, 0)`;
   };
-  const finishDrag = async (gesture, commit) => {
+  const finishDrag = async (gesture, steps) => {
     if (busy) { clearDrag(); schedule(); return; }
     busy = true;
     moving = true;
     const preview = dragPreview;
     const offset = gesture.offset || 0;
     const direction = offset < 0 ? 1 : -1;
-    const canCommit = commit && Boolean(preview);
+    const canCommit = steps > 0 && Boolean(preview);
     const end = canCommit ? -direction * gesture.width : 0;
     if (canCommit) highlight(pool[preview.targetIndex], true);
     try {
@@ -2348,6 +2354,10 @@ function renderFeatureImages() {
       moving = false;
       schedule();
     }
+    // Let the first slide settle before animating the second in the same direction.
+    if (steps === 2 && canCommit && index === preview.targetIndex && !held && pool.length > 2) {
+      await advance(direction, true);
+    }
   };
   const on = (target, type, handler, options = {}) => target?.addEventListener(type, handler, { ...options, signal: events.signal });
   [link, ...detailLinks].forEach((target) => {
@@ -2369,7 +2379,7 @@ function renderFeatureImages() {
     else progressAnimation?.pause();
     animations.forEach((animation) => animation.finish());
     pointer = {
-      id: event.pointerId, x: event.clientX, y: event.clientY, started: event.timeStamp,
+      id: event.pointerId, x: event.clientX, y: event.clientY,
       mouse: event.pointerType === 'mouse',
       dx: 0, offset: 0, axis: null, width: Math.max(1, link.getBoundingClientRect().width),
     };
@@ -2408,10 +2418,10 @@ function renderFeatureImages() {
     link.classList.remove('is-hero-held');
     if (link.hasPointerCapture?.(event.pointerId)) link.releasePointerCapture(event.pointerId);
     if (gesture.axis === 'x') {
-      const distance = Math.abs(gesture.dx);
-      const flick = event.pointerType === 'touch' && distance >= 18 && event.timeStamp - gesture.started <= 220;
-      const commit = !cancelled && (flick || distance >= Math.min(40, gesture.width * 0.12));
-      finishDrag(gesture, commit);
+      const steps = event.pointerType === 'touch'
+        ? touchSlideCount(gesture.dx, gesture.width)
+        : Number(Math.abs(gesture.dx) >= Math.min(40, gesture.width * 0.12));
+      finishDrag(gesture, cancelled ? 0 : steps);
     } else {
       clearDrag();
       schedule();
@@ -3624,6 +3634,54 @@ function setupAccessoryPreview() {
   const rail = document.getElementById('accessory-cards');
   if (!rail) return;
   setupCardRail(rail);
+  setupAccessorySwipe(rail);
+}
+
+// Include the final right-aligned card as its own stop, even when it is less than a full step away.
+function accessoryStops(rail) {
+  const limit = rail.scrollWidth - rail.clientWidth;
+  const start = rail.children[0].offsetLeft;
+  return [...new Set(Array.from(rail.children, card => Math.min(limit, card.offsetLeft - start)))];
+}
+
+function setupAccessorySwipe(rail) {
+  const mobile = matchMedia("(max-width: 760px)");
+  let swipe = null;
+  const finish = (event, cancelled = false) => {
+    if (!swipe || (event && event.pointerId !== swipe.id)) return;
+    const { axis, x, stops, index } = swipe;
+    swipe = null;
+    if (axis !== "x") return;
+    const dx = cancelled ? 0 : x - event.clientX;
+    const target = index + Math.sign(dx) * touchSlideCount(dx, rail.clientWidth);
+    rail.scrollTo({
+      left: stops[Math.max(0, Math.min(target, stops.length - 1))],
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+    });
+  };
+  rail.addEventListener("pointerdown", event => {
+    if (!mobile.matches || event.pointerType !== "touch" || !event.isPrimary) return;
+    const stops = accessoryStops(rail);
+    const left = rail.scrollLeft;
+    const index = stops.reduce((best, pos, i) => Math.abs(pos - left) < Math.abs(stops[best] - left) ? i : best, 0);
+    swipe = { id: event.pointerId, x: event.clientX, y: event.clientY, stops, index, left, axis: null };
+    rail.setPointerCapture(event.pointerId);
+  });
+  rail.addEventListener("pointermove", event => {
+    if (!swipe || swipe.id !== event.pointerId) return;
+    const dx = swipe.x - event.clientX;
+    if (!swipe.axis) {
+      const dy = Math.abs(swipe.y - event.clientY);
+      if (Math.max(Math.abs(dx), dy) < 6) return;
+      swipe.axis = Math.abs(dx) > dy ? "x" : "y";
+    }
+    if (swipe.axis === "x") rail.scrollLeft = swipe.left + dx;
+  });
+  rail.addEventListener("pointerup", event => finish(event));
+  for (const type of ["pointercancel", "lostpointercapture"]) {
+    rail.addEventListener(type, event => finish(event, true));
+  }
+  window.addEventListener("blur", () => finish(null, true));
 }
 
 function setupCardRail(rail) {

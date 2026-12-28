@@ -4979,6 +4979,9 @@ main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { 
   -webkit-user-select: none;
   user-select: none;
 }
+@media (max-width: 760px) {
+  #accessory-cards { touch-action: pan-y pinch-zoom; scroll-snap-type: none; }
+}
 #accessory-cards::-webkit-scrollbar { display: none; }
 #accessory-cards.mouse-scroll { scroll-snap-type: none; }
 #accessory-cards.is-dragging { cursor: grabbing; }
@@ -5072,6 +5075,9 @@ html[lang="ja"] .accessory-cover p { white-space: pre-line; }
 .archive-preview small { margin-left: 14px; color: #777d85; font: 13px Georgia, serif; }
 html[lang="en"] .archive-preview small { display: none; }
 .archive-preview a { display: block; text-decoration: none; color: #767c83; }
+@media (min-width: 769px) {
+  .archive-link { color: #858b92; }
+}
 .archive-link {
   display: flex;
   align-items: center;
