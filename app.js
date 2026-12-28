@@ -3746,6 +3746,9 @@ function setupCardRail(rail) {
   sync();
 }
 
+// Public Mailchimp embed form action, shared by all signup forms.
+const newsletterAction = "";
+
 function setupNewsletterSignup() {
   const forms = document.querySelectorAll("[data-mailchimp-form]");
   forms.forEach((form) => {
@@ -3754,6 +3757,16 @@ function setupNewsletterSignup() {
     const input = form.querySelector('input[name="EMAIL"]');
     const button = form.querySelector('button[type="submit"]');
     const status = form.querySelector("[data-newsletter-status]");
+    const action = form.dataset.mailchimpAction || newsletterAction;
+    if (!action) {
+      form.addEventListener("submit", event => event.preventDefault());
+      form.classList.add("is-unconfigured");
+      input.disabled = true;
+      button.disabled = true;
+      status.dataset.i18n = "newsletter_pending";
+      status.textContent = uiT("newsletter_pending", "登録受付は準備中です。");
+      return;
+    }
     const setStatus = (key, fallback, type = "") => {
       if (!status) return;
       status.textContent = uiT(key, fallback);
@@ -3773,7 +3786,7 @@ function setupNewsletterSignup() {
       if (button instanceof HTMLButtonElement) button.disabled = true;
       setStatus("", "", "");
       try {
-        await requestMailchimpSubscribe(form.dataset.mailchimpAction || form.action, email);
+        await requestMailchimpSubscribe(action, email);
         form.reset();
         setStatus("newsletter_success", "登録ありがとうございます。", "success");
       } catch (error) {

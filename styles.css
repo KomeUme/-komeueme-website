@@ -2791,6 +2791,17 @@ footer {
   cursor: pointer;
 }
 
+.archive-page .artwork-inquiry-link { margin-top: 48px; }
+.archive-page .newsletter-signup { margin: 14px 0 24px; }
+.newsletter-signup .is-unconfigured .newsletter-note { display: none; }
+.newsletter-signup .is-unconfigured .newsletter-status { color: #686f78; font-size: 12px; }
+.newsletter-signup .is-unconfigured button:disabled {
+  cursor: default;
+  background: transparent;
+  color: #4f5660;
+  border-color: #8a9098;
+}
+
 .newsletter-signup summary::-webkit-details-marker {
   display: none;
 }
@@ -2861,7 +2872,7 @@ footer {
 
 .newsletter-fields {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
   align-items: center;
   max-width: 760px;

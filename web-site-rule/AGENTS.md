@@ -222,3 +222,5 @@
 - 展示詳細がある記録のみ profile-data.json の archive に exhibition-*.html を指定し、展示名に薄い下線を引く。仮ページは noindex とし、正式公開時にメタ情報とサイトマップを更新する。
 
 - 展示歴・展示アーカイブのどちらの更新依頼でも、年月・展示名・会場・任意の詳細リンク archive は profile-data.json の exhibitions だけを編集する。両HTMLは直接編集せず、node scripts/apply-site-meta.js --exhibitions-only で同時生成する。プロフィール生成時・コミット時にも両方を同期する。
+
+- 展示一覧・展示詳細にもトップ同様にお問い合わせとメール登録欄を配置。PC・モバイルとも全登録欄は初期状態で閉じる。app.js の newsletterAction にMailchimp公開登録URLが未設定の場合は登録準備中とし入力・送信を無効にする。
