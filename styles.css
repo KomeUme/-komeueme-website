@@ -4734,12 +4734,18 @@ footer {
 .gallery-home-return:focus-visible { color: #555c66; border-color: #8a9098; }
 .gallery-home-return:focus-visible { outline: 1px solid #8f98a4; outline-offset: 3px; }
 
+.mobile-hero-first .top-hero {
+  padding-bottom: 56px;
+  border-bottom: 4px double var(--line);
+  margin-bottom: 32px;
+}
+.mobile-hero-first > .top-notice .top-notice-empty { border-top: 0; }
 .mobile-hero-first > .top-notice { margin: 0 0 28px; }
 @media (max-width: 760px) {
   .mobile-hero-first .top-hero {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "name" "hero" "categories";
-    margin-bottom: 40px;
+    padding-bottom: 64px;
     gap: 14px;
   }
   .mobile-hero-first .top-name-block {
@@ -4774,7 +4780,6 @@ footer {
     grid-template-columns: minmax(0, 1fr) clamp(284px, 33vw, 380px);
     grid-template-rows: 1fr auto auto auto 1fr;
     grid-template-areas: "art ." "art name" "art caption" "art categories" "art .";
-    margin-bottom: 40px;
     gap: 0 clamp(22px, 3vw, 38px);
   }
   .mobile-hero-first .top-name-block { grid-area: name; align-self: end; margin: 0; }
@@ -4832,11 +4837,14 @@ footer {
 /* The preview replaces the empty state, not a scheduled exhibition. */
 main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { display: none; }
 .accessory-preview {
-  border-top: 1px solid var(--line);
-  padding-top: 26px;
   color: var(--ink);
 }
-.accessory-head { display: flex; gap: 8px; align-items: center; }
+.accessory-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 14px;
+}
 .accessory-head h2, .accessory-card h3 {
   margin: 0;
   font: 400 clamp(18px, 2vw, 24px)/1.4 "Hiragino Mincho ProN", "Yu Mincho", serif;
@@ -4859,7 +4867,7 @@ main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { 
 @media (max-width: 360px) {
   .accessory-head h2 { flex-direction: column-reverse; align-items: flex-start; }
 }
-.accessory-head button {
+.accessory-controls button {
   flex: 0 0 36px;
   height: 36px;
   padding: 0 0 3px;
@@ -4870,7 +4878,7 @@ main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { 
   font: 24px/1 Georgia, serif;
   cursor: pointer;
 }
-.accessory-head button:disabled { opacity: .35; cursor: default; }
+.accessory-controls button:disabled { opacity: .35; cursor: default; }
 .accessory-preview > p { margin: 6px 0 18px; font-size: 13px; color: #646973; }
 #accessory-cards {
   display: grid;

@@ -210,6 +210,6 @@
 - Home refinement: hero always starts with work 12 (灯りの下で), including the static HTML src/alt/detail href and shuffled runtime pool. Keep remaining candidates shuffled and do not restart the pool on language changes. News follows category buttons and precedes the artwork inquiry link. On mobile, author heading is clamp(28px,7.7vw,37px), field 12px/#707882 with 8px gap, and hero gap 14px. Hero height is min(480px,72svh) <=520px / min(548px,72svh) at 521-760px, preserving full-image containment.
 
 - Header home-link brand (Kome Ume) is a restrained navigation label: 30px desktop, 24px in the existing mobile-header media query, 20px <=520px; color #626974. Preserve font family and home-link behavior, and keep the larger Japanese author heading visually primary.
-- 登場演出は page-reveal.js で管理し、i18n.js の後に読み込む。タブ内の各ページ初回のみ、見出しやキャプションを画面に入った時に動かす。文字は下から上へ900ms、画像は上から下へ1050msかけて定位置に移動する。画像演出は対象の画像または枠に data-reveal-image を付けて指定し、現在はトップのヒーロー画像枠のみを対象とする。画像切り替え・詳細画像・ボタン枠には適用せず、動きを減らす設定を尊重する。
+- 登場演出は page-reveal.js で管理し、i18n.js の後に読み込む。タブ内の各ページ初回のみ、見出しやキャプションを画面に入った時に動かす。文字は下から上へ900ms、画像は上から下へ1050msかけて定位置に移動する。トップのヒーロー枠は data-reveal-image を指定。作品一覧は読み込み済みの画像本体が画面に入る時に作品IDごとに一度だけ動かし、ページ送りや並べ替え後は gallery-rendered で再監視する。画像切り替え・詳細画像・ボタン枠には適用せず、動きを減らす設定を尊重する。
 - 四コマ一覧の登場演出はグループ見出しを区切り線ごと動かし、初期表示ではページ名、グループ見出し、作品キャプションの順にする。
 - ヒーローの指操作は移動開始時に軸を決め、横スワイプ中に縦へずれても離す時に方向を再判定しない。短いフリックにも対応し、縦スクロール・ピンチ・タップはブラウザに任せる。

@@ -2537,6 +2537,7 @@ function renderGallery() {
       gallery.innerHTML = outputList.map((work) => renderGalleryWorkCard(work, orderedIds, sortMode === "year")).join("");
     }
 
+    gallery.dispatchEvent(new Event('gallery-rendered'));
     if (!isLoadMore && (stableList.length > pageSize || getNextGalleryCategory(galleryId))) {
       renderPaginationControls(gallery, galleryId, currentPage, totalPages);
     } else {
