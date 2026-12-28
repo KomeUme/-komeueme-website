@@ -2371,43 +2371,39 @@ main {
 }
 
 .work-detail-shop {
-  display: block;
   margin-top: 22px;
-  padding-top: 12px;
+  padding-top: 4px;
   border-top: 1px solid #e1e4e8;
-  color: #8a9098;
-  font-size: 11px;
-  line-height: 1.45;
-}
-
-.work-detail-shop-cta,
-.work-detail-shop-status {
-  display: inline-block;
+  text-align: left;
 }
 
 .work-detail-shop-cta {
-  color: #555c68;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  color: #737b84;
+  font-size: 12px;
+  line-height: 1.45;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.work-detail-shop-cta::after {
+  content: ">";
+  font-size: .85em;
+  line-height: 1;
+  transform: translateY(-.15em);
+}
+
+.work-detail-shop-cta:is(:hover, :focus-visible) {
+  color: #515965;
   text-decoration: underline;
   text-underline-offset: 3px;
-  text-decoration-thickness: 1px;
-  transition: color 0.15s ease, text-decoration-thickness 0.15s ease;
-}
-
-.work-detail-shop-cta:hover {
-  color: #1d2026;
-  text-decoration-thickness: 2px;
-}
-
-.work-detail-shop-status {
-  color: #a2a7ae;
-}
-
-.work-detail-shop-status.is-sold-out {
-  letter-spacing: 0;
 }
 
 .work-detail-category-cta + .work-detail-shop {
-  margin-top: 8px;
+  margin-top: 0;
   padding-top: 0;
   border-top: 0;
 }

@@ -1095,7 +1095,7 @@ function renderWorkShopCta(article, work) {
   link.href = shopUrl;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
-  link.textContent = uiT("work_shop_cta", "販売ページを見る →");
+  link.textContent = uiT("work_shop_cta", "この作品の販売情報");
   shopBlock.appendChild(link);
   placeShopBlock();
 }

@@ -133,7 +133,6 @@
 - 作家名の直下には活動分野「木版画を中心に制作している作家。」を一行で表示し、作家ステートメントより弱い階層を維持する。作家名との間隔は12px、説明文から下の区切り線までは8pxを基準とする
 - トップの切替画像は data-selected-works の公開候補全点を表示する
 - トップの `View Details` は作品より強く見せず、PC13px・モバイル11pxを基準に、画像を押せる補助導線として認識できる大きさを維持する
-- 販売可能な作品詳細では、既存の `shopStatus` と `shopUrl` を使い「販売中」とBASE販売ページへのリンクを一体で表示する。販売ページ上部では、購入手続きがBASEショップで行われることを短い説明文で事前に伝える
 - 候補には「木版画かつ1000mm超」を2点以上含める
 - 切替画像は《灯りの下で》を先頭に固定し、残りはページ読み込みごとに順序のみシャッフルする
 - 1000mm超判定は `size` の数値（幅または高さ）で行う
@@ -200,7 +199,7 @@
 
 - Mobile home category main labels are 17px (previously 15px); preserve the existing small English subtitles, 68px minimum button height and vertically centered bilingual label group.
 
-- Artwork detail sales links do not display stock statuses or depend on shopStatus. If shopUrl exists, show only 販売ページを見る → (work_shop_cta) linking to the existing product URL; otherwise render no sales block. Preserve stock fields in data. Static generation and runtime rendering must match.
+- Artwork detail sales links do not display stock statuses or depend on shopStatus. If shopUrl exists, show only この作品の販売情報 (work_shop_cta) with a small >, left-aligned below the optional category link, linking to the existing product URL; otherwise render no sales block. Preserve stock fields in data. Static generation and runtime rendering must match.
 - All ordinary gallery pages include a muted 11px トップページに戻る link at the bottom left, alongside the existing back-to-top control on the right. Do not add this return-home link to the home gallery or artwork detail pages.
 - The December 28 countdown fracture trial was cancelled: no cracks or fragments; retain the plain pale 3px progress bar and synchronized timing.
 
