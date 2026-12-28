@@ -2011,8 +2011,8 @@ main {
 }
 
 .related-works {
-  margin: clamp(44px, 6vw, 76px) auto 40px;
-  border-top: 1px solid var(--line);
+  margin: clamp(56px, 7vw, 88px) auto 40px;
+  border-top: 4px double var(--line);
   padding-top: 24px;
 }
 .related-works h2, .related-grid, .related-controls {
@@ -2041,7 +2041,20 @@ main {
 .related-grid.is-dragging a { cursor: grabbing; }
 .related-grid a:focus-visible { outline-offset: -2px; }
 @media (max-width: 760px) {
-  .related-grid { grid-auto-columns: calc((100% - 20px) / 3); gap: 10px; }
+  .related-grid {
+    --card-width: calc((100% - 20px) / 3);
+    grid-auto-columns: var(--card-width);
+    gap: 10px;
+    scroll-snap-type: x mandatory;
+  }
+  /* An extra inset only at the start hints at more works without resizing cards. */
+  .related-grid:has(a:nth-child(4)) {
+    grid-template-columns: calc(var(--card-width) * 4 / 3);
+  }
+  .related-grid:has(a:nth-child(4)) a:first-child {
+    padding-left: 25%;
+  }
+  .related-grid a { scroll-snap-stop: always; }
 }
 @media (min-width: 1100px) {
   .related-works h2, .related-grid { max-width: 982px; }

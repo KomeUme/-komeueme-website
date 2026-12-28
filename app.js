@@ -3702,6 +3702,16 @@ function setupCardRail(rail) {
   };
   const move = (direction) => {
     if (rail.children.length < 2) return;
+    if (rail.matches(".related-grid") && matchMedia("(max-width: 760px)").matches) {
+      const left = rail.scrollLeft;
+      const edge = rail.getBoundingClientRect().left;
+      const limit = rail.scrollWidth - rail.clientWidth;
+      const stops = Array.from(rail.children, (card, i) =>
+        i === 0 ? 0 : Math.min(limit, left + card.getBoundingClientRect().left - edge));
+      const target = direction > 0 ? stops.find(x => x > left + 1) : stops.reverse().find(x => x < left - 1);
+      if (target != null) rail.scrollTo({ left: target, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+      return;
+    }
     const step = rail.children[1].offsetLeft - rail.children[0].offsetLeft;
     const current = rail.scrollLeft / step;
     const target = direction > 0 ? Math.floor(current + .01) + 1 : Math.ceil(current - .01) - 1;
