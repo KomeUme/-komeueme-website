@@ -314,6 +314,7 @@ ${buildContact()}
   <script src="data.js?v=${dataVersion}"></script>
   <script src="app.js?v=${appVersion}"></script>
   <script src="i18n.js?v=${i18nVersion}"></script>
+  <script src="page-reveal.js?v=20261228b"></script>
 </body>
 </html>
 `;
