@@ -4809,7 +4809,9 @@ footer {
     border-bottom: 1px solid var(--line);
   }
   .mobile-hero-first .top-hero-media { grid-area: hero; min-width: 0; }
-  .mobile-hero-first .top-links { grid-area: categories; margin-top: 12px; }
+  .mobile-hero-first .top-links { grid-area: categories; margin-top: 24px; }
+  .mobile-hero-first .top-hero,
+  .mobile-hero-first .archive-preview { margin-bottom: 44px; }
   .top-category-guide {
     display: block;
     grid-column: 1 / -1;
