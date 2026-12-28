@@ -2143,13 +2143,7 @@ function renderFeatureImages() {
   const candidates = (ids.length ? ids.map((id) => publishedWorks.find((work) => String(work.id) === id)).filter(Boolean) : publishedWorks)
     .filter((work) => work.image || work.images?.[0]);
   const first = candidates.find((work) => String(work.id) === String(link.dataset.featureFirst || '12'));
-  const isLargeWoodblock = (work) => work.category === 'hanga' && !isCopperTechnique(work.technique)
-    && (String(work.size).match(/\d+(?:\.\d+)?/g) || []).some((number) => Number(number) > 1000);
-  const large = first && isLargeWoodblock(first)
-    ? [first, ...shuffle(candidates.filter((work) => work !== first && isLargeWoodblock(work))).slice(0, 1)]
-    : shuffle(candidates.filter(isLargeWoodblock)).slice(0, 2);
-  const chosen = [...large, ...shuffle(candidates.filter((work) => !large.includes(work))).slice(0, 5 - large.length)];
-  const pool = first ? [first, ...shuffle(chosen.filter((work) => work !== first)).slice(0, 4)] : shuffle(chosen);
+  const pool = first ? [first, ...shuffle(candidates.filter(work => work !== first))] : shuffle(candidates);
   if (!pool.length) return;
   const detailLinks = [...document.querySelectorAll('[data-feature-detail-link]')];
   const progress = document.querySelector('[data-hero-time-fill]');
@@ -3664,7 +3658,7 @@ function setupCardRail(rail) {
   rail.addEventListener('pointerdown', (event) => {
     dragged = false;
     rail.classList.toggle('mouse-scroll', event.pointerType === 'mouse');
-    if (event.pointerType !== 'mouse' || event.button !== 0 || drag) return;
+    if (event.pointerType !== 'mouse' || event.button !== 0 || drag || rail.scrollWidth <= rail.clientWidth) return;
     event.preventDefault();
     // Capture on the link to preserve an ordinary click, even on its image.
     const target = event.target.closest("a") || rail;

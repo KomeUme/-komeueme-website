@@ -2020,6 +2020,7 @@ main {
   margin-inline: auto;
 }
 .related-works h2 {
+  color: #545963;
   margin-block: 0 16px;
   font: 400 clamp(16px, 1.6vw, 19px)/1.5 "Hiragino Mincho ProN", "Yu Mincho", serif;
 }
@@ -2042,9 +2043,14 @@ main {
 @media (max-width: 760px) {
   .related-grid { grid-auto-columns: calc((100% - 20px) / 3); gap: 10px; }
 }
+@media (min-width: 1100px) {
+  .related-works h2, .related-grid { max-width: 982px; }
+  .related-grid { grid-auto-columns: calc((100% - 64px) / 5); }
+  .related-works .related-controls { display: none; }
+}
 .related-grid a {
   scroll-snap-align: start;
-  color: #454b54;
+  color: #676e77;
   text-decoration: none;
   font-size: clamp(12px, 1.25vw, 14px);
   overflow-wrap: anywhere;
