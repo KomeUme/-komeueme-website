@@ -2012,7 +2012,7 @@ main {
 
 .related-works {
   margin: clamp(56px, 7vw, 88px) auto 40px;
-  border-top: 4px double var(--line);
+  border-top: 1px solid var(--line);
   padding-top: 24px;
 }
 .related-works h2, .related-grid, .related-controls {
