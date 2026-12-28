@@ -1998,9 +1998,13 @@ function updateHeroInfo(work, title, reducedMotion) {
   const changed = caption.dataset.workId && caption.dataset.workId !== String(work.id);
   caption.dataset.workId = String(work.id);
   caption.querySelector('.hero-title').textContent = title;
+  const mobileTitle = document.querySelector('.hero-mobile-title');
+  if (mobileTitle) mobileTitle.textContent = title;
   caption.querySelector('.hero-meta').textContent = meta.join(' / ');
   if (changed && !reducedMotion) {
-    caption.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+    for (const label of [caption, mobileTitle]) {
+      label?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+    }
   }
 }
 

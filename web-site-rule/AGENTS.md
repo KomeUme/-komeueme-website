@@ -133,7 +133,6 @@
 - 作家名の直下には活動分野「木版画を中心に制作している作家です。」を一行で表示し、作家ステートメントより弱い階層を維持する。作家名との間隔は12px、説明文から下の区切り線までは8pxを基準とする
 - トップの切替画像は常に5枚で運用する
 - トップの `View Details` は作品より強く見せず、PC13px・モバイル11pxを基準に、画像を押せる補助導線として認識できる大きさを維持する
-- トップヒーローには `View Details` と同じ行に、サイト内の版画販売一覧へ移動する「販売中の作品を見る」導線を置く。購入を強く促すボタンにはせず、作品詳細導線と同等以下の文字リンクとして扱う
 - 販売可能な作品詳細では、既存の `shopStatus` と `shopUrl` を使い「販売中」とBASE販売ページへのリンクを一体で表示する。販売ページ上部では、購入手続きがBASEショップで行われることを短い説明文で事前に伝える
 - 5枚のうち2枚は「木版画かつ1000mm超」から選出する
 - 切替画像の候補選出はページ読み込みごとにランダム再抽選する
@@ -172,7 +171,7 @@
 
 - Copper and manga galleries use shared gallery layout rules: no category-specific grid spans, fixed image heights, cropping, or caption heights. Mobile stays two columns; image containment and portfolio-caption alignment match other categories. This supersedes older manga cropping rules.
 
-- トップは薄灰色の背景。幅760px超は左にヒーロー、右に作家名・一言紹介、表示中の作品名・簡略技法・制作年、2列2段のカテゴリーを置く。モバイルは作家名・一言紹介、ヒーロー、カテゴリーの順に縦配置。両方で画像の切り替え開始時に対応カテゴリーの強調色をフェードで移し、同じカテゴリーが続く場合は一度だけ明滅。リンク先は変えない。モバイルでは一言紹介の下を細い横線で区切る。ヒーローは縦長作品の大きさを優先し、画像枠高は従来の1.2倍（420〜828px）。PCでは実画像の縦横比（高さ÷幅）が1.6以上の作品のみ枠いっぱいに表示し、それ以外は拡大前の高さ（350〜690px）で中央に置く。カテゴリーはスクロール後に見えてよい。760px以下は2列2段。お知らせはその下。制作についてはProfileに集約。Selected Worksは非表示だがヒーロー選定用のデータを維持。View Detailsを残し、BASE導線はヘッダーのバッグのみ。
+- トップは薄灰色の背景。幅760px超は左にヒーロー、右に作家名・一言紹介、表示中の作品名・簡略技法・制作年、2列2段のカテゴリーを置く。モバイルは作家名・一言紹介、ヒーロー、カテゴリーの順に縦配置。両方で画像の切り替え開始時に対応カテゴリーの強調色をフェードで移し、同じカテゴリーが続く場合は一度だけ明滅。リンク先は変えない。モバイルでは一言紹介の下を細い横線で区切る。画像直下に左寄せの作品名（明朝14px）と右端の「>」を含む行全体を作品詳細リンクにし、進行バーはその下に全幅で表示する。ヒーローは縦長作品の大きさを優先し、画像枠高は従来の1.2倍（420〜828px）。PCでは実画像の縦横比（高さ÷幅）が1.6以上の作品のみ枠いっぱいに表示し、それ以外は拡大前の高さ（350〜690px）で中央に置く。カテゴリーはスクロール後に見えてよい。760px以下は2列2段。お知らせはその下。制作についてはProfileに集約。Selected Worksは非表示だがヒーロー選定用のデータを維持。PCのみView Detailsを残し、BASE導線はヘッダーのバッグのみ。
 - Shop routing: all shop entry links go directly to https://komeume1121.base.shop/ in the same tab. Header shop access is a native anchor with the existing bag icon, without a submenu. Never block external links with the internal same-page guard. Legacy shop.html, shop-print.html and shop-digital.html contain only a noindex redirect and fallback link; exclude them from sitemap and metadata generation. Preserve existing BASE product links on artwork detail pages.
 
 - Work visibility: keep work data and source images intact; published:false excludes an artwork from public galleries, featured images, viewers and previous/next navigation. Generate a noindex unavailable stub for its legacy detail URL, exclude it from sitemap, and never expose its image in the stub. Re-enable by removing the flag and regenerating.
@@ -199,7 +198,7 @@
 
 - Hero timing indicator: 3px pale gray (#d3d7dc), grows left-to-right over exactly 4000ms. At timeout force the bar to its endpoint before starting the automatic image transition. Reset it as the slide starts, then start the next 4-second growth after the new image commits. Automatic images travel right-to-left over 450ms; manual drag still follows the finger in either direction with 120ms settle. Preserve hold/hidden-page pauses and reduced-motion behavior.
 
-- Mobile home category main labels are 17px (previously 15px); preserve the existing small English subtitles, 84px minimum button height and 2px upward heading offset.
+- Mobile home category main labels are 17px (previously 15px); preserve the existing small English subtitles, 68px minimum button height and vertically centered bilingual label group.
 
 - Artwork detail sales links do not display stock statuses or depend on shopStatus. If shopUrl exists, show only 販売ページを見る → (work_shop_cta) linking to the existing product URL; otherwise render no sales block. Preserve stock fields in data. Static generation and runtime rendering must match.
 - All ordinary gallery pages include a muted 11px トップページに戻る link at the bottom left, alongside the existing back-to-top control on the right. Do not add this return-home link to the home gallery or artwork detail pages.
