@@ -171,7 +171,7 @@
 
 - Copper and manga galleries use shared gallery layout rules: no category-specific grid spans, fixed image heights, cropping, or caption heights. Mobile stays two columns; image containment and portfolio-caption alignment match other categories. This supersedes older manga cropping rules.
 
-- トップは薄灰色の背景。幅760px超は左にヒーロー、右に作家名・一言紹介、表示中の作品名・簡略技法・制作年、2列2段のカテゴリーを置く。モバイルは作家名・一言紹介、ヒーロー、カテゴリーの順に縦配置。両方で画像の切り替え開始時に対応カテゴリーの強調色をフェードで移し、同じカテゴリーが続く場合は一度だけ明滅。リンク先は変えない。モバイルでは一言紹介の下を細い横線で区切る。画像直下に左寄せの作品名（明朝14px）と右端の「>」を含む行全体を作品詳細リンクにし、進行バーはその下に全幅で表示する。ヒーローは縦長作品の大きさを優先し、画像枠高は従来の1.2倍（420〜828px）。PCでは実画像の縦横比（高さ÷幅）が1.6以上の作品のみ枠いっぱいに表示し、それ以外は拡大前の高さ（350〜690px）で中央に置く。カテゴリーはスクロール後に見えてよい。760px以下は2列2段。お知らせはその下。制作についてはProfileに集約。Selected Worksは非表示だがヒーロー選定用のデータを維持。PCのみView Detailsを残し、BASE導線はヘッダーのバッグのみ。
+- トップは薄灰色の背景。幅760px超は左にヒーロー、右に作家名・一言紹介、表示中の作品名・簡略技法・制作年、2列2段のカテゴリーを置く。モバイルは作家名・一言紹介、ヒーロー、カテゴリーの順に縦配置。両方で画像の切り替え開始時に対応カテゴリーの強調色をフェードで移し、同じカテゴリーが続く場合は一度だけ明滅。リンク先は変えない。モバイルでは一言紹介の下を細い横線で区切る。画像直下に左寄せの作品名（明朝14px）と右端の丸囲み「>」（丸と矢印は同色・同じ1px線）を含む行全体を作品詳細リンクにし、進行バーはその下に全幅で表示する。ヒーローは縦長作品の大きさを優先し、画像枠高は従来の1.2倍（420〜828px）。PCでは実画像の縦横比（高さ÷幅）が1.6以上の作品のみ枠いっぱいに表示し、それ以外は拡大前の高さ（350〜690px）で中央に置く。カテゴリーはスクロール後に見えてよい。760px以下は2列2段。お知らせはその下。制作についてはProfileに集約。Selected Worksは非表示だがヒーロー選定用のデータを維持。PCのみView Detailsを残し、BASE導線はヘッダーのバッグのみ。
 - Shop routing: all shop entry links go directly to https://komeume1121.base.shop/ in the same tab. Header shop access is a native anchor with the existing bag icon, without a submenu. Never block external links with the internal same-page guard. Legacy shop.html, shop-print.html and shop-digital.html contain only a noindex redirect and fallback link; exclude them from sitemap and metadata generation. Preserve existing BASE product links on artwork detail pages.
 
 - Work visibility: keep work data and source images intact; published:false excludes an artwork from public galleries, featured images, viewers and previous/next navigation. Generate a noindex unavailable stub for its legacy detail URL, exclude it from sitemap, and never expose its image in the stub. Re-enable by removing the flag and regenerating.
@@ -211,5 +211,6 @@
 
 - Header home-link brand (Kome Ume) is a restrained navigation label: 30px desktop, 24px in the existing mobile-header media query, 20px <=520px; color #626974. Preserve font family and home-link behavior, and keep the larger Japanese author heading visually primary.
 - 登場演出は page-reveal.js で管理し、i18n.js の後に読み込む。タブ内の各ページ初回のみ、見出しやキャプションを画面に入った時に動かす。文字は下から上へ900ms、画像は上から下へ1050msかけて定位置に移動する。トップのヒーロー枠は data-reveal-image を指定。作品一覧は読み込み済みの画像本体が画面に入る時に作品IDごとに一度だけ動かし、ページ送りや並べ替え後は gallery-rendered で再監視する。画像切り替え・詳細画像・ボタン枠には適用せず、動きを減らす設定を尊重する。
+- 今後追加する画像・文字にも初回の登場演出を標準適用する。新しいコンテンツ区画に data-reveal-group を指定し、見出し・段落・画像を自動対象にする。その他の文字は data-reveal-text、背景画像や複合画像は data-reveal-image を付け、二重に動かさない。動的な追加は描画後に登録し、初回・再訪・動きを減らす設定を確認する。木版アクセサリーのお知らせタグはタイトルの上に左揃え。
 - 四コマ一覧の登場演出はグループ見出しを区切り線ごと動かし、初期表示ではページ名、グループ見出し、作品キャプションの順にする。
 - ヒーローの指操作は移動開始時に軸を決め、横スワイプ中に縦へずれても離す時に方向を再判定しない。短いフリックにも対応し、縦スクロール・ピンチ・タップはブラウザに任せる。

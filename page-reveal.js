@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try { sessionStorage.setItem(key, '1'); } catch { /* Once per document instead. */ }
       }
 
-      if (element.matches('img')) {
+      if (element.matches('.work-image-link img')) {
         const id = element.closest('[data-work-id]')?.dataset.workId;
         if (!id || seenWorks.has(id)) continue;
         seenWorks.add(id);
@@ -42,6 +42,8 @@ document.addEventListener('DOMContentLoaded', () => {
         delay = second ? 100 : 200;
         if (element.matches('.gallery-grid-sectioned .portfolio-caption')) delay = 280;
       }
+      if (element.matches('.accessory-head h2')) delay = 0;
+      if (element.matches('.accessory-preview > p, .accessory-card p')) delay = 100;
       element.animate([
         { translate: image ? '0 -12px' : '0 18px', opacity: 0 },
         { translate: '0 0', opacity: 1 }
@@ -54,18 +56,25 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }, { threshold: [0, 0.01] });
 
-  document.querySelectorAll(targets + ', [data-reveal-image]').forEach(element => observer.observe(element));
-
-  // Observe the actual thumbnail only once loaded; keep the link and its hit area still.
-  const observeImages = gallery => {
-    gallery.querySelectorAll('.work-image-link img').forEach(img => {
-      const watch = () => {
-        if (img.isConnected && img.naturalWidth && !motion.matches) observer.observe(img);
-      };
-      if (img.complete) watch();
-      else img.addEventListener('load', watch, { once: true });
-    });
+  const observe = element => {
+    if (element.tagName !== 'IMG') {
+      observer.observe(element);
+      return;
+    }
+    const watch = () => {
+      if (element.isConnected && element.naturalWidth && !motion.matches) observer.observe(element);
+    };
+    if (element.complete) watch();
+    else element.addEventListener('load', watch, { once: true });
   };
+
+  // A grouped illustration moves as one unit, not once per nested image.
+  const groupTargets = '[data-reveal-group] :is(h1, h2, h3, h4, h5, h6, p, img)';
+  document.querySelectorAll(targets + ', [data-reveal-image], [data-reveal-text], ' + groupTargets).forEach(element => {
+    if (!element.parentElement.closest('[data-reveal-image], [data-reveal-text]')) observe(element);
+  });
+
+  const observeImages = gallery => gallery.querySelectorAll('.work-image-link img').forEach(observe);
   document.querySelectorAll('[data-gallery]:not([data-gallery-id="top-selected"])').forEach(gallery => {
     observeImages(gallery);
     gallery.addEventListener('gallery-rendered', () => observeImages(gallery));
