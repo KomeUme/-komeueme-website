@@ -2026,6 +2026,11 @@ function renderFeatureImages() {
   const ready = new Map();
   const loadedImages = new Map();
   let dragPreview = null;
+  // Classify the source, not the full-width slide used by swipe animations.
+  const sizeHeroImage = (target, source) => {
+    const tall = source.naturalWidth > 0 && source.naturalHeight >= 1.6 * source.naturalWidth;
+    target.setAttribute('data-hero-format', tall ? 'tall' : 'standard');
+  };
   const preload = (work) => {
     if (!ready.has(work.id)) ready.set(work.id, new Promise((resolve) => {
       const next = new Image();
@@ -2078,6 +2083,7 @@ function renderFeatureImages() {
       if (!reduced.matches && typeof image.animate === 'function') {
         moving = true;
         incoming = loaded.cloneNode();
+        sizeHeroImage(incoming, loaded);
         incoming.className = 'hero-swipe-incoming';
         incoming.alt = '';
         incoming.setAttribute('aria-hidden', 'true');
@@ -2094,6 +2100,7 @@ function renderFeatureImages() {
         await Promise.all(animations.map((animation) => animation.finished));
       }
       if (stopped) return;
+      sizeHeroImage(image, loaded);
       image.src = loaded.src;
       index = nextIndex;
       refresh();
@@ -2116,7 +2123,7 @@ function renderFeatureImages() {
     link.classList.remove('is-hero-dragging');
   };
   const paintDrag = () => {
-    if (!pointer?.horizontal || stopped || busy) return;
+    if (pointer?.axis !== 'x' || stopped || busy) return;
     const direction = pointer.dx < 0 ? 1 : -1;
     const targetIndex = (index + direction + pool.length) % pool.length;
     const loaded = loadedImages.get(pool[targetIndex].id);
@@ -2128,6 +2135,7 @@ function renderFeatureImages() {
     }
     if (!dragPreview && loaded) {
       const element = loaded.cloneNode();
+      sizeHeroImage(element, loaded);
       element.alt = '';
       element.setAttribute('aria-hidden', 'true');
       element.className = 'hero-drag-preview';
@@ -2161,6 +2169,7 @@ function renderFeatureImages() {
         await Promise.all(animations.map((animation) => animation.finished));
       }
       if (canCommit && !stopped) {
+        sizeHeroImage(image, preview.loaded);
         image.src = preview.loaded.src;
         index = preview.targetIndex;
         refresh();
@@ -2194,33 +2203,47 @@ function renderFeatureImages() {
     if (moving) progressAnimation?.finish();
     else progressAnimation?.pause();
     animations.forEach((animation) => animation.finish());
-    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0, offset: 0, horizontal: false, width: Math.max(1, link.getBoundingClientRect().width) };
+    pointer = {
+      id: event.pointerId, x: event.clientX, y: event.clientY, started: event.timeStamp,
+      dx: 0, offset: 0, axis: null, width: Math.max(1, link.getBoundingClientRect().width),
+    };
     link.setPointerCapture?.(event.pointerId);
     link.classList.add('is-hero-held');
   });
   on(link, 'pointermove', (event) => {
     if (!pointer || event.pointerId !== pointer.id) return;
     pointer.dx = event.clientX - pointer.x;
-    pointer.dy = event.clientY - pointer.y;
-    if (!pointer.horizontal && Math.abs(pointer.dx) > 6 && Math.abs(pointer.dx) > Math.abs(pointer.dy)) pointer.horizontal = true;
-    if (pointer.horizontal) {
+    // Decide once: vertical drift late in a swipe must not undo the slide.
+    if (!pointer.axis) {
+      const x = Math.abs(pointer.dx);
+      const y = Math.abs(event.clientY - pointer.y);
+      if (Math.max(x, y) < 6) return;
+      pointer.axis = x > y ? 'x' : 'y';
       suppressClick = true;
+    }
+    if (pointer.axis === 'x') {
       if (event.cancelable) event.preventDefault();
       paintDrag();
     }
   });
+  on(link, 'touchmove', (event) => {
+    if (pointer?.axis === 'x' && event.touches.length === 1 && event.cancelable) event.preventDefault();
+  }, { passive: false });
   const release = (event, cancelled = false) => {
     if (!pointer || event.pointerId !== pointer.id) return;
     const gesture = pointer;
+    if (!cancelled && gesture.axis === 'x' && Number.isFinite(event.clientX)) {
+      gesture.dx = event.clientX - gesture.x;
+      paintDrag();
+    }
     pointer = null;
     held = false;
     link.classList.remove('is-hero-held');
     if (link.hasPointerCapture?.(event.pointerId)) link.releasePointerCapture(event.pointerId);
-    const dx = Number.isFinite(event.clientX) ? event.clientX - gesture.x : gesture.dx;
-    const dy = Number.isFinite(event.clientY) ? event.clientY - gesture.y : gesture.dy;
-    if (gesture.horizontal) {
-      suppressClick = true;
-      const commit = !cancelled && Math.abs(dx) >= Math.min(40, gesture.width * 0.12) && Math.abs(dx) > Math.abs(dy);
+    if (gesture.axis === 'x') {
+      const distance = Math.abs(gesture.dx);
+      const flick = event.pointerType === 'touch' && distance >= 18 && event.timeStamp - gesture.started <= 220;
+      const commit = !cancelled && (flick || distance >= Math.min(40, gesture.width * 0.12));
       finishDrag(gesture, commit);
     } else {
       clearDrag();
@@ -2246,9 +2269,12 @@ function renderFeatureImages() {
     advance(event.key === 'ArrowLeft' ? -1 : 1, true);
   });
   link.classList.add('hero-swipe-stage');
+  const syncHeroFormat = () => sizeHeroImage(image, image);
+  on(image, 'load', syncHeroFormat);
+  if (image.naturalWidth) syncHeroFormat();
   refresh();
   preload(pool[0]).then((loaded) => {
-    if (loaded && !stopped && index === 0 && !moving && !pointer?.horizontal) image.src = loaded.src;
+    if (loaded && !stopped && index === 0 && !moving && pointer?.axis !== 'x') image.src = loaded.src;
   });
   pool.slice(1).forEach(preload);
   schedule();
@@ -3426,6 +3452,30 @@ function requestMailchimpSubscribe(action, email) {
   });
 }
 
+function setupAccessoryPreview() {
+  const rail = document.getElementById('accessory-cards');
+  if (!rail) return;
+  const [prev, next] = document.querySelectorAll('button[aria-controls="accessory-cards"]');
+  const sync = () => {
+    prev.disabled = rail.scrollLeft <= 1;
+    next.disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 1;
+  };
+  const move = (direction) => {
+    const step = rail.children[1].offsetLeft - rail.children[0].offsetLeft;
+    const current = rail.scrollLeft / step;
+    const target = direction > 0 ? Math.floor(current + .01) + 1 : Math.ceil(current - .01) - 1;
+    rail.scrollTo({
+      left: step * target,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+    });
+  };
+  prev.addEventListener('click', () => move(-1));
+  next.addEventListener('click', () => move(1));
+  rail.addEventListener('scroll', sync, { passive: true });
+  window.addEventListener('resize', sync);
+  sync();
+}
+
 function setupNewsletterSignup() {
   const forms = document.querySelectorAll("[data-mailchimp-form]");
   forms.forEach((form) => {
@@ -3503,6 +3553,7 @@ function initializeSite() {
     renderFeatureImages,
     renderGallery,
     renderShopPage,
+    setupAccessoryPreview,
     setupNewsletterSignup,
     attachBackToTopButtons,
   ].forEach(runStartupStep);

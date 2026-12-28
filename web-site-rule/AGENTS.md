@@ -48,7 +48,6 @@
 - 全公開HTMLには静的なdescription、canonical、OGP、Twitter Cardを置く。作品詳細は作品名と代表画像を使い、JavaScript実行を前提にメタ情報を生成しない。静的ページ追加・作品ページ再生成後は `node scripts/apply-site-meta.js` を実行する
 - canonicalとOGPの基準URLは `https://komeueme-website.pages.dev` とし、独自ドメイン導入時は生成スクリプト内の基準URLも同時に変更する
 - トップページの検索結果用タイトルは「米鵜めえ｜木版画作家・公式ポートフォリオ」を基準とし、`scripts/apply-site-meta.js` のdescription・OGP・`WebSite`/`Person`構造化データと `i18n.js` のページタイトルを一致させる
-- トップページの制作映像枠は、作家名・活動分野の直下、`はじめに` の直前に `data-video-slot` として置く。制作映像はヒーロー画像との横並びにせず、独立した一段とする。制作映像はPC・モバイルとも16:9、最大幅1040px・左右20px以上の余白とし、PCでは作家名を中央寄せにする、下段の紹介文・作品画像は従来の本文幅に収める。動画未掲載時は控えめな仮表示にし、実動画の追加時も作品一覧・お知らせの順序を崩さない
 - 全ページのフッターから `privacy.html` へ移動できる導線を維持する。プライバシーページにはGoogleフォーム、Mailchimp、BASE、アクセスログ、情報の利用目的・保管・削除・連絡先を記載する
 - faviconはルートの `favicon.png` を使用し、`scripts/apply-site-meta.js` と作品ページ生成スクリプトの両方で全HTMLへ静的に出力する
 - `robots.txt` は全ページを許可し、`sitemap.xml` を案内する。サイト構成変更後は `node scripts/generate-sitemap.js` を実行する。`404.html` とリダイレクト専用ページはサイトマップへ含めない
@@ -75,13 +74,13 @@
 - ストーリー漫画は複数ページでも1作品として扱う。`subcategory: "story"` の1作品に `images[]` をページ順で並べ、一覧では代表画像1枚のみを表示し、詳細ページではページ番号選択・前後ページ操作・左右スワイプで読む構成にする
 - サイト更新日の表示は `document.lastModified` を使わない。配信・再生成だけで日付が進むため、`i18n.js` の `site_updated_date` を正とし、公開内容に見える変更がある時だけ `node scripts/update-site-date.js` で更新する
 - お知らせは `news-data.js` を正本とし、トップカードと `news.html?id=<id>` の詳細表示を `app.js` で自動構築する。個別のお知らせHTMLは作らない。追加後は `node scripts/validate-news-data.js` を実行し、追加・公開手順とデータ項目は `docs/news_updates.md` に従う
-- トップのお知らせは `published` が有効かつ `displayFrom`〜`displayUntil` 内の最新1件だけを表示し、対象がなければ「現在お知らせはございません。」を表示する。期間終了後も詳細URLは維持する
+- トップのお知らせは `published` が有効かつ `displayFrom`〜`displayUntil` 内の最新1件だけを表示し、対象がなければ木版アクセサリーの予告掲載中は空のお知らせを非表示とし、予告を外したら「現在お知らせはございません。」を表示する。期間終了後も詳細URLは維持する
 - メール通知登録フォームはMailchimpの公開登録エンドポイントのみを使う。APIキーや秘密情報をフロントエンドへ書かない。サイト側でメールアドレスを保存せず、購読者管理と配信はMailchimp側で行う
 - メール通知登録フォームは対象ページ下部のContactブロックの下に、折りたたみ式で控えめに配置する。作品や本文より前に出さず、Contactを先、通知登録を後にする。AboutとProfileでは表示しない
 - Aboutでは既存のSNS・Contactカードを問い合わせ導線として使い、「作品についてのお問い合わせ」ブロックを重複表示しない。Profileでも下部はSNS・Contactだけを残す
 - 「作品についてのお問い合わせ」のGoogleフォームURLは `https://forms.gle/iZknXdwi54VeKm268` を正とし、各掲載HTMLと `scripts/generate-work-pages.js` の生成内容を一致させる
 - Profileの更新日はSNS・Contactブロック直後に置き、トップページのサイト更新日と同じ `.site-page-updated` の余白・右寄せを使う
-- Profileはキュレーターが実績をすぐ確認できるよう、基本情報・受賞歴・展示歴を初期展開する。学歴は情報量を抑えるため初期状態では閉じる
+- Profileの基本情報・受賞歴は初期展開し、学歴は閉じる。展示歴は幅768px以下で初期状態のみ閉じ、PCでは展開する。画面回転やリサイズで手動の開閉状態を上書きしない
 - Profileと作家略歴PDFの学歴は、現在に近い修了・卒業情報を上から読む新しい順で表示する。受賞歴・展示歴と時系列の読み方を揃える
 - Profileの基本情報・ステートメント・学歴・受賞歴・展示歴・連絡先は `profile-data.json` を正本とする。更新後は `python3 scripts/generate-profile-assets.py` を実行し、Profile本文と日本語版作家CV PDFを同じデータから再生成する
 - 作家CVは `assets/documents/kome-ume-cv-ja.pdf` のA4縦2ページを基準とし、Profile上部に作品より弱い「作家略歴（PDF）」導線を置く。PDF生成後はページ画像化して文字切れ・重なり・改ページを確認する
@@ -136,7 +135,6 @@
 - トップの `View Details` は作品より強く見せず、PC13px・モバイル11pxを基準に、画像を押せる補助導線として認識できる大きさを維持する
 - トップヒーローには `View Details` と同じ行に、サイト内の版画販売一覧へ移動する「販売中の作品を見る」導線を置く。購入を強く促すボタンにはせず、作品詳細導線と同等以下の文字リンクとして扱う
 - 販売可能な作品詳細では、既存の `shopStatus` と `shopUrl` を使い「販売中」とBASE販売ページへのリンクを一体で表示する。販売ページ上部では、購入手続きがBASEショップで行われることを短い説明文で事前に伝える
-- トップの Selected Works は各画像の下へ控えめな作品名を表示する。作品名は画像と同じリンクカード内に置いて横スクロールへ連動させ、PC12px・モバイル11pxを基準に作品画像より弱い階層を維持する
 - 5枚のうち2枚は「木版画かつ1000mm超」から選出する
 - 切替画像の候補選出はページ読み込みごとにランダム再抽選する
 - 1000mm超判定は `size` の数値（幅または高さ）で行う
@@ -161,7 +159,6 @@
 - Profileの展示歴・受賞歴・学歴は生成スクリプトで年月と本文を別spanに出力する。年月は固定幅の列、本文はminmax(0, 1fr)の列に置き、折り返しを年月欄へ回り込ませない。
 
 
-- TOPは制作映像の下にSelected Worksを置く。「はじめに」と重複ヒーロー・View Detailsは置かない。Selected Worksは複数作品を手動で横スクロールする表示とし、「もっと見る」を維持する。1作品固定表示・ドット・ホイール乗っ取り・自動移動は使わない。
 
 - Selected Worksのホバーは画像枠内で画像のみ1.03倍、カテゴリーボックス・問い合わせ・配信登録枠は1.01倍、通常ボタンは1.025倍を基準とする。hover可能なfine pointerに限定し、無効ボタン・画像ビューア操作は対象外、prefers-reduced-motionでは拡大とtransitionを無効にする。
 
@@ -172,11 +169,10 @@
 
 - 作品一覧は通常、作品名・サイズのみを表示し、技法・媒体名の行を出さない。「制作年度順」（sortMode=year）ではサイズの代わりに同じ位置・同じ文字サイズで制作年を表示する。他の並び順ではサイズに戻す。どちらも未登録なら「-」を表示し、常に補助情報は1行のブロックとする。作品詳細とdata.jsには制作年・技法・媒体情報を残す。Selected Worksの横スクロール表示はモバイル2列ルールの対象外とする。
 
-- Selected Worksのカード最小幅はPC440px、画像枠高は520px。520px以下ではカード幅を従来の約2倍（表示領域の約80%）、画像枠高を344pxとし、手動横スクロールと画像全体表示を維持する。
 
 - Copper and manga galleries use shared gallery layout rules: no category-specific grid spans, fixed image heights, cropping, or caption heights. Mobile stays two columns; image containment and portfolio-caption alignment match other categories. This supersedes older manga cropping rules.
 
-- Home rollback (November 9): index.html uses the November 4 layout, the latest version as of November 8. Keep the introduction and featured hero, omit the process-video placeholder, and use the shared solid light-gray background (#f5f5f5) and original Selected Works sizes (220px/260px desktop, 172px mobile). Do not apply the new hover scaling to home. Other pages retain their latest gallery and background changes.
+- トップは薄灰色の背景。作家名・一言紹介、ヒーロー、カテゴリーの順に縦配置。幅760px超は中央揃えでカテゴリー4列。ヒーローは縦長作品の大きさを優先し、画像枠高は従来の1.2倍（420〜828px）。PCでは実画像の縦横比（高さ÷幅）が1.6以上の作品のみ枠いっぱいに表示し、それ以外は拡大前の高さ（350〜690px）で中央に置く。カテゴリーはスクロール後に見えてよい。760px以下は2列2段。お知らせはその下。制作についてはProfileに集約。Selected Worksは非表示だがヒーロー選定用のデータを維持。View Detailsを残し、BASE導線はヘッダーのバッグのみ。
 - Shop routing: all shop entry links go directly to https://komeume1121.base.shop/ in the same tab. Header shop access is a native anchor with the existing bag icon, without a submenu. Never block external links with the internal same-page guard. Legacy shop.html, shop-print.html and shop-digital.html contain only a noindex redirect and fallback link; exclude them from sitemap and metadata generation. Preserve existing BASE product links on artwork detail pages.
 
 - Work visibility: keep work data and source images intact; published:false excludes an artwork from public galleries, featured images, viewers and previous/next navigation. Generate a noindex unavailable stub for its legacy detail URL, exclude it from sitemap, and never expose its image in the stub. Re-enable by removing the flag and regenerating.
@@ -189,13 +185,9 @@
 
 - Hero slideshow: cycle five published works every 4000ms using a 450ms right-to-left swipe; no visible pause/play label. Holding the image temporarily pauses auto rotation, and release restarts a full 4-second wait. Horizontal held drag/swipe moves to next (left swipe) or previous (right swipe), with reversed animation for previous. Suppress click-through after drags, preserve normal tap-to-detail and vertical page scrolling. Cancelled gestures/focus loss must release the hold. Keep preload, image/detail-link synchronization, reduced-motion immediate changes and timer cleanup on rerender.
 
-- Mobile home (<=760px): hide the introduction statement block and place the existing hero directly below the author name/field, followed by news and Selected Works. Use shared grid areas rather than duplicating the hero DOM; retain its timer/hold/swipe handlers. Desktop retains the existing introduction and two-column hero. Statement text remains available in the source and Profile.
 
-- Home category entry buttons stay directly below Selected Works, visible on mobile in two columns (four desktop). Labels are category names only: woodblock, intaglio, digital and manga. Do not render description paragraphs within these buttons.
 
-- Mobile home trial: hide Selected Works at <=760px without deleting its data/desktop rendering. Enlarge hero frame height by 1.5x (315px <=520px; 360px at 521-760px), retaining contain and existing gestures. Category buttons stay two columns with a small muted English subtitle below the Japanese name; hide duplicate subtitles when page language is English. Desktop stays unchanged.
 
-- Mobile home refinement: center the Japanese category heading at the geometric middle of each button, with a small muted English subtitle below. Hide only the hero BASE text link on mobile (keep the header shop icon). Keep the detail link label as View Details > in both languages. Hero frame height is min(454px, 72svh) <=520px and min(518px, 72svh) at 521-760px, so the extra 1.2x enlargement remains viewport-bounded; preserve contain.
 
 - Mobile category heading fine adjustment: raise only the Japanese/main heading by 2px from the centered grid position; preserve subtitle placement and button dimensions.
 
@@ -219,5 +211,6 @@
 - Home refinement: hero always starts with work 12 (灯りの下で), including the static HTML src/alt/detail href and shuffled runtime pool. Keep remaining candidates shuffled and do not restart the pool on language changes. News follows category buttons and precedes the artwork inquiry link. On mobile, author heading is clamp(28px,7.7vw,37px), field 12px/#707882 with 8px gap, and hero gap 14px. Hero height is min(480px,72svh) <=520px / min(548px,72svh) at 521-760px, preserving full-image containment.
 
 - Header home-link brand (Kome Ume) is a restrained navigation label: 30px desktop, 24px in the existing mobile-header media query, 20px <=520px; color #626974. Preserve font family and home-link behavior, and keep the larger Japanese author heading visually primary.
-- 登場演出は page-reveal.js で管理し、i18n.js の後に読み込む。タブ内の各ページ初回のみ、見出しやキャプションを画面に入った時に動かす。文字は下から上へ、画像は上から下へ定位置に移動する。画像演出は対象の画像または枠に data-reveal-image を付けて指定し、現在はトップのヒーロー画像枠のみを対象とする。画像切り替え・詳細画像・ボタン枠には適用せず、動きを減らす設定を尊重する。
+- 登場演出は page-reveal.js で管理し、i18n.js の後に読み込む。タブ内の各ページ初回のみ、見出しやキャプションを画面に入った時に動かす。文字は下から上へ900ms、画像は上から下へ1050msかけて定位置に移動する。画像演出は対象の画像または枠に data-reveal-image を付けて指定し、現在はトップのヒーロー画像枠のみを対象とする。画像切り替え・詳細画像・ボタン枠には適用せず、動きを減らす設定を尊重する。
 - 四コマ一覧の登場演出はグループ見出しを区切り線ごと動かし、初期表示ではページ名、グループ見出し、作品キャプションの順にする。
+- ヒーローの指操作は移動開始時に軸を決め、横スワイプ中に縦へずれても離す時に方向を再判定しない。短いフリックにも対応し、縦スクロール・ピンチ・タップはブラウザに任せる。

@@ -4577,25 +4577,11 @@ footer {
 }
 .top-hero-image-link.hero-swipe-stage.is-hero-held { cursor: grabbing; }
 
-/* Mobile replaces the opening statement with the existing hero, without duplication. */
-@media (max-width: 760px) {
-  .mobile-hero-first .top-hero {
-    grid-template-areas: "name" "hero" "news";
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-  }
-  .mobile-hero-first .top-hero-left,
-  .mobile-hero-first .top-hero-copy { display: contents; }
-  .mobile-hero-first .top-name-block { grid-area: name; margin: 6px 0 0; }
-  .mobile-hero-first .top-intro-block { display: none; }
-  .mobile-hero-first .top-hero-media { grid-area: hero; min-width: 0; }
-  .mobile-hero-first .top-hero-left .top-notice { grid-area: news; margin: 0; }
-}
-
-/* Keep direct category entry points visible below Selected Works on phones. */
+/* The category grid follows the artwork at every width. */
 .mobile-hero-first .top-links {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
   gap: 12px;
 }
 .mobile-hero-first .top-link-card {
@@ -4607,13 +4593,11 @@ footer {
 }
 .mobile-hero-first .top-link-card h2 { font-size: 16px; }
 @media (max-width: 760px) {
-  .mobile-hero-first .top-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mobile-hero-first .top-link-card h2 { font-size: 17px; }
 }
 
 .top-category-english { display: none; }
 @media (max-width: 760px) {
-  .mobile-hero-first .top-selected { display: none; }
   .mobile-hero-first .top-hero-image-link.hero-swipe-stage { height: 360px; }
   .mobile-hero-first .top-link-card {
     flex-direction: column;
@@ -4658,7 +4642,6 @@ footer {
     color: #a0a6ad;
     text-align: center;
   }
-  .mobile-hero-first .top-hero-shop-link { display: none; }
   .mobile-hero-first .top-hero-links { justify-content: flex-end; }
   .mobile-hero-first .top-hero-image-link.hero-swipe-stage {
     height: min(548px, 72svh);
@@ -4713,7 +4696,7 @@ footer {
 /* A quiet countdown grows toward the detail link, sharing its center line. */
 .top-hero-media .hero-timed-links {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
 }
@@ -4728,11 +4711,6 @@ footer {
   transform-origin: left center;
 }
 .hero-timed-links .top-hero-detail-link { white-space: nowrap; }
-@media (max-width: 760px) {
-  .mobile-hero-first .top-hero-media .hero-timed-links {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .hero-time-fill { transform: scaleX(1); opacity: .35; }
 }
@@ -4751,9 +4729,173 @@ footer {
 .mobile-hero-first > .top-notice { margin: 0 0 28px; }
 @media (max-width: 760px) {
   .mobile-hero-first .top-hero {
-    grid-template-areas: "name" "hero";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "name" "hero" "categories";
+    margin-bottom: 40px;
     gap: 14px;
   }
+  .mobile-hero-first .top-name-block { grid-area: name; margin: 6px 0 0; }
+  .mobile-hero-first .top-hero-media { grid-area: hero; min-width: 0; }
+  .mobile-hero-first .top-links { grid-area: categories; margin-top: 16px; }
   .mobile-hero-first .top-hero h1 { font-size: clamp(28px, 7.7vw, 37px); }
   .mobile-hero-first .top-artist-field { margin-top: 8px; font-size: 12px; color: #707882; }
 }
+
+@media (min-width: 761px) {
+  .mobile-hero-first .top-hero {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100%, clamp(640px, 84svh, 880px));
+    margin: 0 auto 40px;
+    gap: clamp(16px, 2svh, 24px);
+  }
+  .mobile-hero-first .top-name-block { text-align: center; margin: 0; }
+  .mobile-hero-first .top-hero h1 { font-size: clamp(32px, 4.4svh, 44px); }
+  .mobile-hero-first .top-artist-field { margin-top: 8px; font-size: 13px; color: #707882; }
+  .mobile-hero-first .top-links { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mobile-hero-first .top-link-card {
+    min-height: clamp(64px, 8svh, 80px);
+    padding: 8px;
+    flex-direction: column;
+    gap: 4px;
+  }
+  html[lang="ja"] .mobile-hero-first .top-category-english {
+    display: block;
+    color: #858b94;
+    font-size: 11px;
+    letter-spacing: .04em;
+  }
+  .mobile-hero-first .top-hero-media {
+    min-width: 0;
+    height: auto;
+    grid-template-rows: auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+    row-gap: 8px;
+  }
+  .mobile-hero-first .top-hero-image-link {
+    grid-row: 1;
+    --hero-base-height: clamp(350px, 92svh - 314px, 690px);
+    height: calc(1.2 * var(--hero-base-height));
+  }
+  .mobile-hero-first .top-hero-image-link img[data-hero-format="standard"] {
+    height: var(--hero-base-height);
+    margin-block: auto;
+  }
+  .mobile-hero-first .top-hero-media img { max-height: 100%; }
+  .mobile-hero-first .hero-timed-links { grid-row: 2; }
+}
+
+/* The preview replaces the empty state, not a scheduled exhibition. */
+main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { display: none; }
+.accessory-preview {
+  border-top: 1px solid var(--line);
+  padding-top: 26px;
+  color: var(--ink);
+}
+.accessory-head { display: flex; gap: 8px; align-items: center; }
+.accessory-head h2, .accessory-card h3 {
+  margin: 0;
+  font: 400 clamp(18px, 2vw, 24px)/1.4 "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
+.accessory-head h2 { margin-right: auto; }
+.accessory-head button {
+  flex: 0 0 36px;
+  height: 36px;
+  padding: 0 0 3px;
+  border-radius: 50%;
+  border: 1px solid #c6c9cd;
+  background: #fff;
+  color: var(--soft);
+  font: 24px/1 Georgia, serif;
+  cursor: pointer;
+}
+.accessory-head button:disabled { opacity: .35; cursor: default; }
+.accessory-preview > p { margin: 6px 0 18px; font-size: 13px; color: #646973; }
+#accessory-cards {
+  display: grid;
+  position: relative;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(288px, 30%, 356px);
+  gap: 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  list-style: none;
+  padding: 0 0 12px;
+  margin: 0;
+  scrollbar-color: #c4c7ca transparent;
+}
+.accessory-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  scroll-snap-align: start;
+  aspect-ratio: 5 / 6;
+  border-radius: 14px;
+  padding: clamp(20px, 2vw, 28px);
+  background: #ece6da;
+}
+.accessory-card h3 { font-size: 21px; }
+.accessory-cover {
+  background: linear-gradient(180deg, #151a1cf5, #151a1cbe 31%, transparent 70%),
+    url("assets/works/list/work-12-01.jpg") center 45% / cover;
+  color: white;
+}
+.accessory-cover h3 { font-size: 24px; }
+.accessory-cover p { font-size: 14px; line-height: 1.8; margin: 10px 0; color: inherit; }
+.accessory-clip { background: #eedfda; }
+.accessory-pierced { background: #e4e6ed; }
+/* Temporary illustrations, to be replaced with the actual product photographs. */
+.accessory-mock {
+  position: absolute;
+  inset: 23% 0 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10%;
+  pointer-events: none;
+  filter: drop-shadow(5px 9px 7px #30201335);
+}
+.accessory-mock span { width: 25%; position: relative; }
+.accessory-mock img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  box-shadow: 0 3px #986745, 0 5px #68442d;
+}
+.accessory-mock span::before {
+  content: "";
+  position: absolute;
+  width: 24%;
+  aspect-ratio: 1;
+  left: 38%;
+  bottom: 94%;
+  background: linear-gradient(120deg, #a27944, #f8e9c2, #9f733f);
+  border-radius: 50%;
+}
+.accessory-pendant .accessory-mock span { width: 34%; }
+.accessory-pendant img { aspect-ratio: 4 / 5; border-radius: 50% 50% 44% 44%; }
+.accessory-pendant span::before {
+  width: 4px;
+  height: 140%;
+  left: calc(50% - 2px);
+  bottom: 100%;
+  border-radius: 0;
+  background: #584736;
+}
+.accessory-pendant .accessory-mock { z-index: -1; }
+.accessory-pierced img { aspect-ratio: 2 / 3; border-radius: 48% 48% 10% 10%; }
+.accessory-pierced span::before {
+  height: 28%;
+  border: 2px solid #ae8c58;
+  background: none;
+  bottom: 98%;
+}
+@media (max-width: 640px) {
+  #accessory-cards { grid-auto-columns: min(84%, 324px); gap: 12px; }
+  .accessory-card h3 { font-size: 18px; }
+  .accessory-cover p { font-size: 13px; }
+}
+html[lang="ja"] .accessory-cover p { white-space: pre-line; }

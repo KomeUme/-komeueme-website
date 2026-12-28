@@ -42,8 +42,8 @@ document.addEventListener('DOMContentLoaded', () => {
         { translate: '0 0', opacity: 1 }
       ], {
         delay,
-        duration: image ? 800 : 680,
-        easing: 'cubic-bezier(.22, 1, .36, 1)',
+        duration: image ? 1050 : 900,
+        easing: 'cubic-bezier(.26, .85, .32, 1)',
         fill: 'backwards'
       });
     }
