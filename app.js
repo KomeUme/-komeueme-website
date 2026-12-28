@@ -2285,6 +2285,15 @@ function renderFeatureImages() {
     image.style.transform = '';
     link.classList.remove('is-hero-dragging');
   };
+  const createPreview = (loaded, targetIndex, direction) => {
+    const element = loaded.cloneNode();
+    sizeHeroImage(element, loaded);
+    element.alt = '';
+    element.setAttribute('aria-hidden', 'true');
+    element.className = 'hero-drag-preview';
+    link.append(element);
+    return { element, direction, targetIndex, loaded };
+  };
   const paintDrag = () => {
     if (pointer?.axis !== 'x' || stopped || busy) return;
     const direction = pointer.dx < 0 ? 1 : -1;
@@ -2301,15 +2310,7 @@ function renderFeatureImages() {
       dragPreview?.element.remove();
       dragPreview = null;
     }
-    if (!dragPreview && loaded) {
-      const element = loaded.cloneNode();
-      sizeHeroImage(element, loaded);
-      element.alt = '';
-      element.setAttribute('aria-hidden', 'true');
-      element.className = 'hero-drag-preview';
-      link.append(element);
-      dragPreview = { element, direction, targetIndex, loaded };
-    }
+    if (!dragPreview && loaded) dragPreview = createPreview(loaded, targetIndex, direction);
     link.classList.add('is-hero-dragging');
     image.style.transform = `translate3d(${offset}px, 0, 0)`;
     if (dragPreview) dragPreview.element.style.transform = `translate3d(${offset + direction * pointer.width}px, 0, 0)`;
@@ -2318,45 +2319,54 @@ function renderFeatureImages() {
     if (busy) { clearDrag(); schedule(); return; }
     busy = true;
     moving = true;
-    const preview = dragPreview;
     const offset = gesture.offset || 0;
     const direction = offset < 0 ? 1 : -1;
-    const canCommit = steps > 0 && Boolean(preview);
-    const end = canCommit ? -direction * gesture.width : 0;
-    if (canCommit) highlight(pool[preview.targetIndex], true);
+    const slides = [image];
+    if (dragPreview) slides.push(dragPreview.element);
+    let destination = steps ? dragPreview : null;
+    let second = null;
     try {
-      if (!reduced.matches && typeof image.animate === 'function') {
-        const options = { duration: 120, easing: 'ease-out', fill: 'both' };
-        animations = [image.animate([
-          { transform: `translate3d(${offset}px, 0, 0)` },
-          { transform: `translate3d(${end}px, 0, 0)` },
-        ], options)];
-        if (preview) animations.push(preview.element.animate([
-          { transform: `translate3d(${offset + direction * gesture.width}px, 0, 0)` },
-          { transform: `translate3d(${end + direction * gesture.width}px, 0, 0)` },
-        ], options));
-        await Promise.all(animations.map((animation) => animation.finished));
+      // Slide all layers together so two steps never pause at the intermediate work.
+      if (steps === 2 && destination && pool.length > 2) {
+        const target = (index + 2 * direction + pool.length) % pool.length;
+        const loaded = loadedImages.get(pool[target].id);
+        if (loaded) {
+          second = createPreview(loaded, target, direction);
+          slides.push(second.element);
+          destination = second;
+        }
       }
-      if (canCommit && !stopped) {
-        sizeHeroImage(image, preview.loaded);
-        image.src = preview.loaded.src;
-        index = preview.targetIndex;
+      const end = destination ? -direction * gesture.width * (slides.length - 1) : 0;
+      if (destination) highlight(pool[destination.targetIndex], true);
+      if (!reduced.matches && typeof image.animate === 'function') {
+        const duration = gesture.touch ? (second ? 340 : destination ? 250 : 120) : 120;
+        const easing = gesture.touch ? 'cubic-bezier(.25,.1,.25,1)' : 'ease-out';
+        animations = slides.map((element, position) => {
+          const start = direction * gesture.width * position;
+          return element.animate([
+            { transform: `translate3d(${start + offset}px, 0, 0)` },
+            { transform: `translate3d(${start + end}px, 0, 0)` },
+          ], { duration, easing, fill: 'both' });
+        });
+        await Promise.all(animations.map(animation => animation.finished));
+      }
+      if (destination && !stopped) {
+        sizeHeroImage(image, destination.loaded);
+        image.src = destination.loaded.src;
+        index = destination.targetIndex;
         refresh();
       }
     } catch (_) {
       // Cancellation keeps the currently committed image and link.
       if (!stopped) highlight(pool[index]);
     } finally {
+      second?.element.remove();
       clearDrag();
       animations.forEach((animation) => animation.cancel());
       animations = [];
       busy = false;
       moving = false;
       schedule();
-    }
-    // Let the first slide settle before animating the second in the same direction.
-    if (steps === 2 && canCommit && index === preview.targetIndex && !held && pool.length > 2) {
-      await advance(direction, true);
     }
   };
   const on = (target, type, handler, options = {}) => target?.addEventListener(type, handler, { ...options, signal: events.signal });
@@ -2380,7 +2390,7 @@ function renderFeatureImages() {
     animations.forEach((animation) => animation.finish());
     pointer = {
       id: event.pointerId, x: event.clientX, y: event.clientY,
-      mouse: event.pointerType === 'mouse',
+      mouse: event.pointerType === 'mouse', touch: event.pointerType === 'touch',
       dx: 0, offset: 0, axis: null, width: Math.max(1, link.getBoundingClientRect().width),
     };
     link.setPointerCapture?.(event.pointerId);

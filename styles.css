@@ -2791,8 +2791,9 @@ footer {
   cursor: pointer;
 }
 
-.archive-page .artwork-inquiry-link { margin-top: 48px; }
-.archive-page .newsletter-signup { margin: 14px 0 24px; }
+.archive-page .artwork-inquiry-link { margin-top: 24px; }
+.archive-page .newsletter-signup { margin-top: 14px; }
+.archive-page .site-mini-contact { margin-top: 22px; }
 .newsletter-signup .is-unconfigured .newsletter-note { display: none; }
 .newsletter-signup .is-unconfigured .newsletter-status { color: #686f78; font-size: 12px; }
 .newsletter-signup .is-unconfigured button:disabled {
@@ -5173,7 +5174,16 @@ a.archive-entry:is(:hover, :focus-visible) > :last-child { text-decoration-color
 .archive-detail .intro { text-align: center; }
 .archive-detail .intro p { font-size: 14px; color: #626974; }
 .archive-detail .intro h1 { font-size: clamp(21px, 3vw, 32px); }
-.archive-detail .archive-return { display: block; text-align: right; }
+.archive-return {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.archive-return a + a { text-align: right; }
+@media (max-width: 360px) {
+  .archive-return .gallery-home-return { font-size: 12px; }
+}
 @media (max-width: 640px) {
   .archive-wall img:nth-child(even) { display: none; }
   .archive-wall img { height: 58%; }
