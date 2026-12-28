@@ -8,6 +8,7 @@ import html
 import json
 import os
 import re
+import subprocess
 from pathlib import Path
 
 from reportlab.graphics.barcode.qr import QrCodeWidget
@@ -392,6 +393,7 @@ def main() -> None:
     data = load_data()
     if not args.pdf_only:
         update_profile_html(data)
+        subprocess.run(["node", "scripts/apply-site-meta.js", "--exhibitions-only"], cwd=ROOT, check=True)
     build_pdf(data)
     if not args.pdf_only:
         print(f"updated {PROFILE_PATH.relative_to(ROOT)}")

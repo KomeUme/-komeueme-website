@@ -5065,10 +5065,17 @@ html[lang="ja"] .accessory-cover p { white-space: pre-line; }
 }
 .archive-preview small { margin-left: 14px; color: #777d85; font: 13px Georgia, serif; }
 html[lang="en"] .archive-preview small { display: none; }
-.archive-preview a { display: block; text-decoration: none; color: #585e65; }
-.archive-link { display: block; margin-top: 14px; font-size: 14px; text-align: right; }
-.archive-link::after { content: "〉"; margin-left: 12px; }
-.archive-preview a:hover .archive-link { text-decoration: underline; }
+.archive-preview a { display: block; text-decoration: none; color: #767c83; }
+.archive-link {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  margin: 14px 0 0 auto;
+  font-size: 14px;
+  border-bottom: 1px solid transparent;
+}
+.archive-link::after { content: ">"; margin-left: 8px; font-size: 0.8em; line-height: 1; transform: translateY(-0.2em); }
+.archive-preview a:is(:hover, :focus-visible) .archive-link { border-bottom-color: currentColor; }
 
 /* Temporary gallery illustration, separate from the historical exhibition records. */
 .archive-room {
@@ -5116,9 +5123,34 @@ html[lang="en"] .archive-preview small { display: none; }
 }
 .archive-year h2 { margin: 0; font: 400 24px Georgia, serif; }
 .archive-year ul { list-style: none; padding: 0; margin: 0; }
-.archive-year li { display: grid; grid-template-columns: 5.5em 1fr; line-height: 1.8; font-size: 14px; }
-.archive-year li + li { margin-top: 16px; }
-.archive-year li > :first-child { color: #717681; font-variant-numeric: tabular-nums; }
+.archive-year li { line-height: 1.8; font-size: 14px; }
+.archive-entry {
+  display: grid;
+  grid-template-columns: 5.5em 1fr;
+  padding-block: 8px;
+  color: #9b9fa5;
+}
+.archive-entry > :first-child { font-variant-numeric: tabular-nums; }
+a.archive-entry { color: #191b20; text-decoration: none; }
+a.archive-entry > :last-child {
+  text-decoration: underline 1px #b6bac1;
+  text-underline-offset: 4px;
+}
+a.archive-entry:is(:hover, :focus-visible) > :last-child { text-decoration-color: currentColor; }
+.archive-page .gallery-home-return {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+  border: 0;
+  color: #626974;
+  text-decoration: underline 1px #b6bac1;
+  text-underline-offset: 4px;
+}
+.archive-detail .intro { text-align: center; }
+.archive-detail .intro p { font-size: 14px; color: #626974; }
+.archive-detail .intro h1 { font-size: clamp(21px, 3vw, 32px); }
+.archive-detail .archive-return { display: block; text-align: right; }
 @media (max-width: 640px) {
   .archive-wall img:nth-child(even) { display: none; }
   .archive-wall img { height: 58%; }

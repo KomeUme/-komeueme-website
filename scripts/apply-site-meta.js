@@ -119,14 +119,28 @@ function applyFooter(html) {
   return html.replace(/<footer>(?:<span>© Kome Ume<\/span><a class="footer-privacy-link"[\s\S]*?<\/a>|© Kome Ume)<\/footer>/, footer);
 }
 
-function applyArchive(html) {
-  const { exhibitions } = JSON.parse(fs.readFileSync(path.join(root, "profile-data.json"), "utf8"));
+function applyProfileExhibitions(html, exhibitions) {
+  const block = /(<summary><h2 data-i18n="profile_exhibition_title">[^<]*<\/h2><\/summary>\s*<div class="profile-accordion-body">)[\s\S]*?\n      <\/div>/;
+  if (!block.test(html)) throw new Error("Profile exhibition section missing");
+  const rows = exhibitions.map(({ date, text }) =>
+    `        <p class="profile-history-entry"><span class="profile-history-date">${escapeAttribute(date)}</span><span class="profile-history-text">${escapeAttribute(text).replace(/'/g, "&#x27;")}</span></p>`);
+  return html.replace(block, (_, start) => [start, ...rows, "      </div>"].join("\n"));
+}
+
+function applyArchive(html, exhibitions) {
+  if (!/<!-- archive:start -->[\s\S]*?<!-- archive:end -->/.test(html)) throw new Error("Archive markers missing");
   const years = new Map();
-  for (const { date, text } of exhibitions) {
+  for (const { date, text, archive } of exhibitions) {
+    if (!/^\d{4}年\d{1,2}(?:-\d{1,2})?月$/.test(date) || !text) throw new Error("Invalid exhibition: " + date);
     const year = date.slice(0, 4);
     if (!years.has(year)) years.set(year, []);
     const month = date.slice(5, -1);
-    years.get(year).push(`        <li><span>${escapeAttribute(month)}<span lang="ja">月</span></span><span lang="ja">${escapeAttribute(text)}</span></li>`);
+    const content = `<span>${escapeAttribute(month)}<span lang="ja">月</span></span><span lang="ja">${escapeAttribute(text)}</span>`;
+    if (archive && (!/^exhibition-[a-z0-9-]+\.html$/.test(archive) || !fs.existsSync(path.join(root, archive)))) {
+      throw new Error(`Invalid exhibition archive: ${archive}`);
+    }
+    const row = archive ? `<a class="archive-entry" href="${archive}">${content}</a>` : `<div class="archive-entry">${content}</div>`;
+    years.get(year).push(`        <li>${row}</li>`);
   }
   const sections = [...years].map(([year, rows]) => `    <section class="archive-year" data-reveal-group>
       <h2>${escapeAttribute(year)}</h2>
@@ -139,6 +153,17 @@ ${rows.join("\n")}
 }
 
 function main() {
+  const { exhibitions } = JSON.parse(fs.readFileSync(path.join(root, "profile-data.json"), "utf8"));
+  const outputs = [
+    ["exhibitions.html", applyArchive],
+    ["profile.html", applyProfileExhibitions],
+  ].map(([name, render]) => {
+    const file = path.join(root, name);
+    return [file, render(fs.readFileSync(file, "utf8"), exhibitions)];
+  });
+  for (const [file, html] of outputs) fs.writeFileSync(file, html);
+  console.log(`synced ${exhibitions.length} exhibitions to profile and archive`);
+  if (process.argv.includes("--exhibitions-only")) return;
   const works = loadWorks();
   const files = fs.readdirSync(root).filter((file) => file.endsWith(".html"));
   for (const file of files) {
@@ -148,7 +173,6 @@ function main() {
     let html = fs.readFileSync(filePath, "utf8");
     if (/<meta name="robots" content="noindex, follow">/.test(html)) continue;
     html = applyMeta(html, buildMeta(file, title, description, image));
-    if (file === "exhibitions.html") html = applyArchive(html);
     html = applyFooter(html);
     fs.writeFileSync(filePath, html);
   }

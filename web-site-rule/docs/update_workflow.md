@@ -39,3 +39,5 @@
 ## 例外（緊急修正）
 - 先に修正可
 - 当日中に、変更理由・影響範囲・検証結果を追記する
+
+- 展示歴・展示アーカイブのどちらの更新依頼でも、年月・展示名・会場・任意の詳細リンク archive は profile-data.json の exhibitions だけを編集する。両HTMLは直接編集せず、node scripts/apply-site-meta.js --exhibitions-only で同時生成する。プロフィール生成時・コミット時にも両方を同期する。

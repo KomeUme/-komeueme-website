@@ -219,3 +219,6 @@
 - 作品詳細の関連作品は app.js の relatedWorkIds に作品IDを5点指定。非公開・重複・自作品は除外し、不足時は同じ一覧の作品から補う。
 - 木版画・銅版画・イラストはおすすめ順を初期表示とし、木版画は app.js の woodRecommendedIds の順に並べる。未指定の新作は先頭に制作年度順で表示し、銅版画・イラストは制作年度順を維持する。
 - 展示アーカイブの年別記録は profile-data.json の exhibitions から node scripts/apply-site-meta.js で再生成する。展示室は仮イメージであり、実際の展示風景とは区別する。
+- 展示詳細がある記録のみ profile-data.json の archive に exhibition-*.html を指定し、展示名に薄い下線を引く。仮ページは noindex とし、正式公開時にメタ情報とサイトマップを更新する。
+
+- 展示歴・展示アーカイブのどちらの更新依頼でも、年月・展示名・会場・任意の詳細リンク archive は profile-data.json の exhibitions だけを編集する。両HTMLは直接編集せず、node scripts/apply-site-meta.js --exhibitions-only で同時生成する。プロフィール生成時・コミット時にも両方を同期する。

@@ -347,14 +347,15 @@ function detectSiteBasePath() {
     "manga-story",
     "about",
     "profile",
+    "exhibitions",
     "shop",
     "shop-print",
     "shop-digital",
     "news",
   ];
   const path = window.location.pathname;
-  if (/\/work-[^/]+\.html$/.test(path)) {
-    return `${path.slice(0, path.lastIndexOf("/") + 1)}`.replace(/\/+/g, "/");
+  if (/\/(?:work|exhibition)-[^/]+(?:\/)?$/.test(path)) {
+    return path.replace(/[^/]+\/?$/, "");
   }
   for (const page of pages) {
     const patterns = [`/${page}.html`, `/${page}/`, `/${page}`];
