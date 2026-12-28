@@ -1984,6 +1984,26 @@ function renderShopPage() {
   applyShopItemOrientationClasses(page);
 }
 
+function heroCategory(work) {
+  return work.category === 'hanga'
+    ? (isCopperTechnique(work.technique) ? 'hanga-copper' : 'hanga-wood')
+    : work.category;
+}
+
+function updateHeroInfo(work, title, reducedMotion) {
+  const caption = document.querySelector('[data-hero-caption]');
+  if (!caption) return;
+  const technique = String(workText(work, 'technique') || '').split(/[、,・/]/)[0].trim();
+  const meta = [technique || getWorkDetailCategoryLabel(work), workText(work, 'year')].filter(Boolean);
+  const changed = caption.dataset.workId && caption.dataset.workId !== String(work.id);
+  caption.dataset.workId = String(work.id);
+  caption.querySelector('.hero-title').textContent = title;
+  caption.querySelector('.hero-meta').textContent = meta.join(' / ');
+  if (changed && !reducedMotion) {
+    caption.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+  }
+}
+
 let featureCarousel = null;
 
 function renderFeatureImages() {
@@ -2026,6 +2046,22 @@ function renderFeatureImages() {
   const ready = new Map();
   const loadedImages = new Map();
   let dragPreview = null;
+  const cards = link.closest?.('.top-hero')?.querySelectorAll('[data-hero-category]') || [];
+  const highlight = (work, transitioning = false) => {
+    const category = heroCategory(work);
+    cards.forEach(card => {
+      const active = card.dataset.heroCategory === category;
+      // A second work in the same category still gets one gentle pulse.
+      if (transitioning && active && card.classList.contains('is-featured') && !reduced.matches) {
+        card.animate?.([
+          { offset: .5, backgroundColor: '#fafafa', borderColor: '#cdd1d6', boxShadow: 'none' }
+        ], { duration: 700, easing: 'ease-in-out' });
+      }
+      card.classList.toggle('is-featured', active);
+      if (active) card.setAttribute('aria-current', 'true');
+      else card.removeAttribute('aria-current');
+    });
+  };
   // Classify the source, not the full-width slide used by swipe animations.
   const sizeHeroImage = (target, source) => {
     const tall = source.naturalWidth > 0 && source.naturalHeight >= 1.6 * source.naturalWidth;
@@ -2047,6 +2083,8 @@ function renderFeatureImages() {
   const refresh = () => {
     const work = pool[index];
     image.alt = workText(work, 'title') || '';
+    if (!moving) highlight(work);
+    updateHeroInfo(work, image.alt, reduced.matches);
     const href = getWorkDetailPagePath(work, null, 'top-hero');
     [link, ...detailLinks].forEach((target) => {
       target.href = href;
@@ -2080,6 +2118,7 @@ function renderFeatureImages() {
     try {
       const loaded = await preload(pool[nextIndex]);
       if (!loaded || stopped || (held && !manual) || document.hidden) return;
+      highlight(pool[nextIndex], true);
       if (!reduced.matches && typeof image.animate === 'function') {
         moving = true;
         incoming = loaded.cloneNode();
@@ -2106,6 +2145,7 @@ function renderFeatureImages() {
       refresh();
     } catch (_) {
       // A cancelled transition leaves the current work and its link intact.
+      if (!stopped) highlight(pool[index]);
     } finally {
       incoming?.remove();
       incoming = null;
@@ -2155,6 +2195,7 @@ function renderFeatureImages() {
     const direction = offset < 0 ? 1 : -1;
     const canCommit = commit && Boolean(preview);
     const end = canCommit ? -direction * gesture.width : 0;
+    if (canCommit) highlight(pool[preview.targetIndex], true);
     try {
       if (!reduced.matches && typeof image.animate === 'function') {
         const options = { duration: 120, easing: 'ease-out', fill: 'both' };
@@ -2176,6 +2217,7 @@ function renderFeatureImages() {
       }
     } catch (_) {
       // Cancellation keeps the currently committed image and link.
+      if (!stopped) highlight(pool[index]);
     } finally {
       clearDrag();
       animations.forEach((animation) => animation.cancel());
