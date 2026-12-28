@@ -1999,9 +1999,14 @@ function renderFeatureImages() {
   const ids = String(selected?.dataset.selectedWorks || '').split(',').filter(Boolean);
   const candidates = (ids.length ? ids.map((id) => publishedWorks.find((work) => String(work.id) === id)).filter(Boolean) : publishedWorks)
     .filter((work) => work.image || work.images?.[0]);
-  const large = shuffle(candidates.filter((work) => work.category === 'hanga' && !isCopperTechnique(work.technique)
-    && (String(work.size).match(/\d+(?:\.\d+)?/g) || []).some((number) => Number(number) > 1000))).slice(0, 2);
-  const pool = shuffle([...large, ...shuffle(candidates.filter((work) => !large.includes(work))).slice(0, 5 - large.length)]);
+  const first = candidates.find((work) => String(work.id) === String(link.dataset.featureFirst || '12'));
+  const isLargeWoodblock = (work) => work.category === 'hanga' && !isCopperTechnique(work.technique)
+    && (String(work.size).match(/\d+(?:\.\d+)?/g) || []).some((number) => Number(number) > 1000);
+  const large = first && isLargeWoodblock(first)
+    ? [first, ...shuffle(candidates.filter((work) => work !== first && isLargeWoodblock(work))).slice(0, 1)]
+    : shuffle(candidates.filter(isLargeWoodblock)).slice(0, 2);
+  const chosen = [...large, ...shuffle(candidates.filter((work) => !large.includes(work))).slice(0, 5 - large.length)];
+  const pool = first ? [first, ...shuffle(chosen.filter((work) => work !== first)).slice(0, 4)] : shuffle(chosen);
   if (!pool.length) return;
   const detailLinks = [...document.querySelectorAll('[data-feature-detail-link]')];
   const progress = document.querySelector('[data-hero-time-fill]');

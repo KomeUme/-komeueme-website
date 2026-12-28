@@ -215,3 +215,7 @@
 
 
 - Every public document loads page-entry.js in the head to disable native scroll restoration and reset scroll to (0,0) on DOM ready/load/pageshow, including BFCache. Do not restore stored list scroll positions on document entry. Keep pagination/sort/thumbnail and other user-triggered same-document scrolling intact. Preserve list URL/order metadata for detail navigation, not scroll restoration.
+
+- Home refinement: hero always starts with work 12 (灯りの下で), including the static HTML src/alt/detail href and shuffled runtime pool. Keep remaining candidates shuffled and do not restart the pool on language changes. News follows category buttons and precedes the artwork inquiry link. On mobile, author heading is clamp(28px,7.7vw,37px), field 12px/#707882 with 8px gap, and hero gap 14px. Hero height is min(480px,72svh) <=520px / min(548px,72svh) at 521-760px, preserving full-image containment.
+
+- Header home-link brand (Kome Ume) is a restrained navigation label: 30px desktop, 24px in the existing mobile-header media query, 20px <=520px; color #626974. Preserve font family and home-link behavior, and keep the larger Japanese author heading visually primary.

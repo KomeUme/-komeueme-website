@@ -203,12 +203,12 @@ body.viewer-open .shop-access-dropdown {
 .brand {
   display: inline-block;
   font-family: "Didot", "Bodoni 72", "Times New Roman", "Hiragino Mincho ProN", "Yu Mincho", serif;
-  font-size: 36px;
+  font-size: 30px;
   font-weight: 400;
   letter-spacing: 0;
   line-height: 1;
   text-transform: none;
-  color: #2a2c31;
+  color: #626974;
 }
 
 .nav {
@@ -3230,7 +3230,7 @@ footer {
   }
 
   .brand {
-    font-size: 30px;
+    font-size: 24px;
     line-height: 1;
   }
 
@@ -4185,7 +4185,7 @@ footer {
 
 @media (max-width: 520px) {
   .brand {
-    font-size: 24px;
+    font-size: 20px;
   }
 
   .top-hero h1,
@@ -4661,13 +4661,13 @@ footer {
   .mobile-hero-first .top-hero-shop-link { display: none; }
   .mobile-hero-first .top-hero-links { justify-content: flex-end; }
   .mobile-hero-first .top-hero-image-link.hero-swipe-stage {
-    height: min(518px, 72svh);
+    height: min(548px, 72svh);
     min-height: 0;
     max-width: 100%;
   }
 }
 @media (max-width: 520px) {
-  .mobile-hero-first .top-hero-image-link.hero-swipe-stage { height: min(454px, 72svh); }
+  .mobile-hero-first .top-hero-image-link.hero-swipe-stage { height: min(480px, 72svh); }
 }
 
 @media (max-width: 760px) {
@@ -4747,3 +4747,13 @@ footer {
 .gallery-home-return:hover,
 .gallery-home-return:focus-visible { color: #555c66; border-color: #8a9098; }
 .gallery-home-return:focus-visible { outline: 1px solid #8f98a4; outline-offset: 3px; }
+
+.mobile-hero-first > .top-notice { margin: 0 0 28px; }
+@media (max-width: 760px) {
+  .mobile-hero-first .top-hero {
+    grid-template-areas: "name" "hero";
+    gap: 14px;
+  }
+  .mobile-hero-first .top-hero h1 { font-size: clamp(28px, 7.7vw, 37px); }
+  .mobile-hero-first .top-artist-field { margin-top: 8px; font-size: 12px; color: #707882; }
+}
