@@ -3657,89 +3657,88 @@ function accessoryStops(rail) {
 function setupAccessorySwipe(rail) {
   const mobile = matchMedia("(max-width: 760px)");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const cards = [...rail.children];
   let swipe = null;
-  let frame = 0;
-  let destination = null;
+  let motion = null;
   let suppressTap = false;
 
-  rail.addEventListener("click", event => {
-    if (suppressTap && event.detail) event.preventDefault();
-  }, true);
-
-  function stop() {
-    cancelAnimationFrame(frame);
-    destination = null;
+  // Move the cards like the hero. Commit the scroll offset only after the slide.
+  const translate = x => `translate3d(${x}px, 0, 0)`;
+  function commit() {
+    if (!motion) return;
+    const { left, animations } = motion;
+    motion = null;
+    animations.forEach(animation => animation.cancel());
+    cards.forEach(card => card.style.removeProperty("transform"));
+    rail.scrollLeft = left;
   }
 
-  function settle(left) {
-    stop();
-    const start = rail.scrollLeft;
-    const distance = left - start;
-    if (reduced.matches || Math.abs(distance) < 1) {
-      rail.scrollLeft = left;
-      return;
-    }
-    destination = left;
-    const duration = Math.min(320, 140 + Math.abs(distance) * 0.35);
-    const began = performance.now();
-    function tick(now) {
-      const t = Math.max(0, Math.min(1, (now - began) / duration));
-      rail.scrollLeft = left - distance * (1 - t) ** 3;
-      if (t < 1) frame = requestAnimationFrame(tick);
-      else destination = null;
-    }
-    frame = requestAnimationFrame(tick);
-  }
-
-  const finish = (event, cancelled = false) => {
+  function finish(event, cancelled = false) {
     if (!swipe || (event && event.pointerId !== swipe.id)) return;
-    const { axis, x, stops, index, width, interrupted } = swipe;
+    const { axis, x, stops, index, width, left, offset } = swipe;
     swipe = null;
-    if (axis !== "x" && !interrupted) return;
-    const dx = cancelled || axis !== "x" ? 0 : x - event.clientX;
-    const target = index + Math.sign(dx) * touchSlideCount(dx, width);
-    settle(stops[Math.max(0, Math.min(target, stops.length - 1))]);
-  };
+    if (axis !== "x") return;
+    const dx = cancelled ? 0 : x - event.clientX;
+    const steps = touchSlideCount(dx, width);
+    const target = Math.max(0, Math.min(index + Math.sign(dx) * steps, stops.length - 1));
+    const end = left - stops[target];
+    const slide = motion = { left: stops[target], animations: [] };
+    if (reduced.matches || !rail.animate || Math.abs(offset - end) < 1) return commit();
+    const duration = target === index ? 120 : Math.abs(target - index) === 2 ? 340 : 250;
+    slide.animations = cards.map(card => card.animate([
+      { transform: translate(offset) }, { transform: translate(end) }
+    ], { duration, easing: "cubic-bezier(.25,.1,.25,1)", fill: "both" }));
+    slide.animations[0].onfinish = () => {
+      if (motion === slide) commit();
+    };
+  }
 
   rail.addEventListener("pointerdown", event => {
     if (!event.isPrimary) return;
-    suppressTap = false;
-    if (!mobile.matches) return;
-    if (event.pointerType !== "touch") return stop();
+    suppressTap = Boolean(motion);
+    commit();
+    if (!mobile.matches || event.pointerType !== "touch") return;
     const stops = accessoryStops(rail);
     const left = rail.scrollLeft;
-    // Follow the finger from the visible offset, but count quick swipes from the intended stop.
-    const anchor = destination ?? left;
-    const index = stops.reduce((best, pos, i) => Math.abs(pos - anchor) < Math.abs(stops[best] - anchor) ? i : best, 0);
+    const index = stops.reduce((best, pos, i) => Math.abs(pos - left) < Math.abs(stops[best] - left) ? i : best, 0);
+    const target = event.target.closest("a") || rail;
     swipe = { id: event.pointerId, x: event.clientX, y: event.clientY, stops, index, left,
-      axis: null, width: rail.clientWidth, interrupted: destination !== null };
-    suppressTap = swipe.interrupted;
-    stop();
-    rail.scrollLeft = left;
-    (event.target.closest("a") || rail).setPointerCapture(event.pointerId);
+      axis: null, width: rail.clientWidth, offset: 0, target };
+    target.setPointerCapture?.(event.pointerId);
   });
   rail.addEventListener("pointermove", event => {
     if (!swipe || swipe.id !== event.pointerId) return;
-    const dx = swipe.x - event.clientX;
+    const dx = event.clientX - swipe.x;
     if (!swipe.axis) {
       const dy = Math.abs(swipe.y - event.clientY);
       if (Math.max(Math.abs(dx), dy) < 6) return;
       suppressTap = true;
       swipe.axis = Math.abs(dx) > dy ? "x" : "y";
     }
-    if (swipe.axis === "x") rail.scrollLeft = swipe.left + dx;
+    if (swipe.axis !== "x") return;
+    if (event.cancelable) event.preventDefault();
+    swipe.offset = Math.max(swipe.left - swipe.stops[swipe.stops.length - 1], Math.min(swipe.left, dx));
+    cards.forEach(card => card.style.transform = translate(swipe.offset));
   });
+  rail.addEventListener("touchmove", event => {
+    if (swipe?.axis === "x" && event.touches.length === 1 && event.cancelable) event.preventDefault();
+  }, { passive: false });
+  rail.addEventListener("click", event => {
+    if (suppressTap && event.detail) event.preventDefault();
+  }, true);
   rail.addEventListener("pointerup", event => finish(event));
-  for (const type of ["pointercancel", "lostpointercapture"]) {
-    rail.addEventListener(type, event => finish(event, true));
-  }
-  rail.nextElementSibling.addEventListener("click", stop, true);
-  rail.addEventListener("wheel", stop, { passive: true });
-  window.addEventListener("blur", () => finish(null, true));
-  mobile.addEventListener("change", () => {
-    swipe = null;
-    stop();
+  rail.addEventListener("pointercancel", event => finish(event, true));
+  rail.addEventListener("lostpointercapture", event => {
+    if (event.target === swipe?.target) finish(event, true);
   });
+  const reset = () => {
+    finish(null, true);
+    commit();
+  };
+  rail.nextElementSibling.addEventListener("click", reset, true);
+  rail.addEventListener("wheel", reset, { passive: true });
+  window.addEventListener("blur", reset);
+  mobile.addEventListener("change", reset);
 }
 
 function setupRailDrag(rail, singleStep) {

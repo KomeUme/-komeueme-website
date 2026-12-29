@@ -4843,8 +4843,6 @@ footer {
     display: block;
     grid-column: 1 / -1;
     margin: 0;
-    color: #898989;
-    font: 400 13px/1.5 "Hiragino Mincho ProN", "Yu Mincho", serif;
   }
   .mobile-hero-first .top-hero h1 { font-size: clamp(28px, 7.7vw, 37px); }
   .mobile-hero-first .top-artist-field { margin-top: 8px; font-size: 12px; color: #707882; }
@@ -4986,7 +4984,11 @@ main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { 
 :is(.accessory-controls, .related-controls) button:disabled { opacity: .35; cursor: default; }
 .accessory-head { margin-bottom: 18px; }
 .accessory-controls { align-items: center; }
-.accessory-controls p { margin: 0 auto 0 0; font-size: 13px; color: #898989; }
+.accessory-controls p { margin: 0 auto 0 0; }
+.top-category-guide, .accessory-controls p {
+  color: #898989;
+  font: 400 13px/1.5 "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
 #accessory-cards {
   display: grid;
   position: relative;
@@ -5005,7 +5007,7 @@ main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { 
   user-select: none;
 }
 @media (max-width: 760px) {
-  #accessory-cards { touch-action: pan-y pinch-zoom; scroll-snap-type: none; }
+  #accessory-cards { overflow-x: hidden; touch-action: pan-y pinch-zoom; scroll-snap-type: none; }
 }
 #accessory-cards::-webkit-scrollbar { display: none; }
 #accessory-cards.mouse-scroll { scroll-snap-type: none; }
