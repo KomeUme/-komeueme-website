@@ -354,7 +354,7 @@ function detectSiteBasePath() {
     "news",
   ];
   const path = window.location.pathname;
-  if (/\/(?:work|exhibition)-[^/]+(?:\/)?$/.test(path)) {
+  if (/\/(?:work|exhibition|accessory)-[^/]+(?:\/)?$/.test(path)) {
     return path.replace(/[^/]+\/?$/, "");
   }
   for (const page of pages) {
@@ -3656,26 +3656,67 @@ function accessoryStops(rail) {
 
 function setupAccessorySwipe(rail) {
   const mobile = matchMedia("(max-width: 760px)");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let swipe = null;
+  let frame = 0;
+  let destination = null;
+  let suppressTap = false;
+
+  rail.addEventListener("click", event => {
+    if (suppressTap && event.detail) event.preventDefault();
+  }, true);
+
+  function stop() {
+    cancelAnimationFrame(frame);
+    destination = null;
+  }
+
+  function settle(left) {
+    stop();
+    const start = rail.scrollLeft;
+    const distance = left - start;
+    if (reduced.matches || Math.abs(distance) < 1) {
+      rail.scrollLeft = left;
+      return;
+    }
+    destination = left;
+    const duration = Math.min(320, 140 + Math.abs(distance) * 0.35);
+    const began = performance.now();
+    function tick(now) {
+      const t = Math.max(0, Math.min(1, (now - began) / duration));
+      rail.scrollLeft = left - distance * (1 - t) ** 3;
+      if (t < 1) frame = requestAnimationFrame(tick);
+      else destination = null;
+    }
+    frame = requestAnimationFrame(tick);
+  }
+
   const finish = (event, cancelled = false) => {
     if (!swipe || (event && event.pointerId !== swipe.id)) return;
-    const { axis, x, stops, index } = swipe;
+    const { axis, x, stops, index, width, interrupted } = swipe;
     swipe = null;
-    if (axis !== "x") return;
-    const dx = cancelled ? 0 : x - event.clientX;
-    const target = index + Math.sign(dx) * touchSlideCount(dx, rail.clientWidth);
-    rail.scrollTo({
-      left: stops[Math.max(0, Math.min(target, stops.length - 1))],
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
-    });
+    if (axis !== "x" && !interrupted) return;
+    const dx = cancelled || axis !== "x" ? 0 : x - event.clientX;
+    const target = index + Math.sign(dx) * touchSlideCount(dx, width);
+    settle(stops[Math.max(0, Math.min(target, stops.length - 1))]);
   };
+
   rail.addEventListener("pointerdown", event => {
-    if (!mobile.matches || event.pointerType !== "touch" || !event.isPrimary) return;
+    if (!event.isPrimary) return;
+    suppressTap = false;
+    if (!mobile.matches) return;
+    if (event.pointerType !== "touch") return stop();
     const stops = accessoryStops(rail);
     const left = rail.scrollLeft;
-    const index = stops.reduce((best, pos, i) => Math.abs(pos - left) < Math.abs(stops[best] - left) ? i : best, 0);
-    swipe = { id: event.pointerId, x: event.clientX, y: event.clientY, stops, index, left, axis: null };
-    rail.setPointerCapture(event.pointerId);
+    // Follow the finger from the visible offset, but count quick swipes from the intended stop.
+    const anchor = destination ?? left;
+    const index = stops.reduce((best, pos, i) => Math.abs(pos - anchor) < Math.abs(stops[best] - anchor) ? i : best, 0);
+    swipe = { id: event.pointerId, x: event.clientX, y: event.clientY, stops, index, left,
+      axis: null, width: rail.clientWidth, interrupted: destination !== null };
+    suppressTap = swipe.interrupted;
+    stop();
+    rail.scrollLeft = left;
+    (event.target.closest("a") || rail).setPointerCapture(event.pointerId);
   });
   rail.addEventListener("pointermove", event => {
     if (!swipe || swipe.id !== event.pointerId) return;
@@ -3683,6 +3724,7 @@ function setupAccessorySwipe(rail) {
     if (!swipe.axis) {
       const dy = Math.abs(swipe.y - event.clientY);
       if (Math.max(Math.abs(dx), dy) < 6) return;
+      suppressTap = true;
       swipe.axis = Math.abs(dx) > dy ? "x" : "y";
     }
     if (swipe.axis === "x") rail.scrollLeft = swipe.left + dx;
@@ -3691,7 +3733,76 @@ function setupAccessorySwipe(rail) {
   for (const type of ["pointercancel", "lostpointercapture"]) {
     rail.addEventListener(type, event => finish(event, true));
   }
+  rail.nextElementSibling.addEventListener("click", stop, true);
+  rail.addEventListener("wheel", stop, { passive: true });
   window.addEventListener("blur", () => finish(null, true));
+  mobile.addEventListener("change", () => {
+    swipe = null;
+    stop();
+  });
+}
+
+function setupRailDrag(rail, singleStep) {
+  let drag = null;
+  let dragged = false;
+  rail.addEventListener("dragstart", event => event.preventDefault());
+  rail.addEventListener("click", event => {
+    if (dragged && event.detail) event.preventDefault();
+  }, true);
+  const endDrag = (event) => {
+    if (!drag || (event.pointerId != null && event.pointerId !== drag.id)) return;
+    const { id, target, stops, index } = drag;
+    drag = null;
+    rail.classList.remove('is-dragging');
+    if (stops && dragged) {
+      const delta = rail.scrollLeft - stops[index];
+      const step = Math.abs(delta) >= 30 ? Math.sign(delta) : 0;
+      rail.scrollTo({
+        left: stops[index + step] ?? stops[index],
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+      });
+    }
+    if (target.hasPointerCapture(id)) target.releasePointerCapture(id);
+  };
+  rail.addEventListener('pointerdown', (event) => {
+    dragged = false;
+    rail.classList.toggle('mouse-scroll', event.pointerType === 'mouse');
+    if (event.pointerType !== 'mouse' || event.button !== 0 || drag || rail.scrollWidth <= rail.clientWidth) return;
+    event.preventDefault();
+    // Capture on the link to preserve an ordinary click, even on its image.
+    const target = event.target.closest("a") || rail;
+    target.setPointerCapture(event.pointerId);
+    drag = { id: event.pointerId, target, x: event.clientX, left: rail.scrollLeft };
+    if (singleStep) {
+      const stops = accessoryStops(rail);
+      drag.stops = stops;
+      drag.index = stops.reduce((best, x, i) =>
+        Math.abs(x - drag.left) < Math.abs(stops[best] - drag.left) ? i : best, 0);
+    }
+  });
+  rail.addEventListener('pointermove', (event) => {
+    if (drag && event.pointerId === drag.id) {
+      if (event.buttons === 0) return endDrag(event);
+      if (!dragged && Math.abs(event.clientX - drag.x) < 5) return;
+      dragged = true;
+      rail.classList.add('is-dragging');
+      if (singleStep) {
+        const { stops, index, x, left } = drag;
+        const min = stops[index - 1] ?? stops[index];
+        const max = stops[index + 1] ?? stops[index];
+        rail.scrollLeft = Math.max(min, Math.min(max, left + (x - event.clientX) * 0.75));
+        return;
+      }
+      const limit = rail.scrollWidth - rail.clientWidth;
+      drag.left = Math.max(0, Math.min(limit, drag.left + drag.x - event.clientX));
+      drag.x = event.clientX;
+      rail.scrollLeft = drag.left;
+    }
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    rail.addEventListener(type, endDrag);
+  }
+  window.addEventListener('blur', endDrag);
 }
 
 function setupCardRail(rail) {
@@ -3720,45 +3831,7 @@ function setupCardRail(rail) {
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
     });
   };
-  let drag = null;
-  let dragged = false;
-  rail.addEventListener("dragstart", event => event.preventDefault());
-  rail.addEventListener("click", event => {
-    if (dragged && event.detail) event.preventDefault();
-  }, true);
-  const endDrag = (event) => {
-    if (!drag || (event.pointerId != null && event.pointerId !== drag.id)) return;
-    const { id, target } = drag;
-    drag = null;
-    rail.classList.remove('is-dragging');
-    if (target.hasPointerCapture(id)) target.releasePointerCapture(id);
-  };
-  rail.addEventListener('pointerdown', (event) => {
-    dragged = false;
-    rail.classList.toggle('mouse-scroll', event.pointerType === 'mouse');
-    if (event.pointerType !== 'mouse' || event.button !== 0 || drag || rail.scrollWidth <= rail.clientWidth) return;
-    event.preventDefault();
-    // Capture on the link to preserve an ordinary click, even on its image.
-    const target = event.target.closest("a") || rail;
-    target.setPointerCapture(event.pointerId);
-    drag = { id: event.pointerId, target, x: event.clientX, left: rail.scrollLeft };
-  });
-  rail.addEventListener('pointermove', (event) => {
-    if (drag && event.pointerId === drag.id) {
-      if (event.buttons === 0) return endDrag(event);
-      if (!dragged && Math.abs(event.clientX - drag.x) < 5) return;
-      dragged = true;
-      rail.classList.add('is-dragging');
-      const limit = rail.scrollWidth - rail.clientWidth;
-      drag.left = Math.max(0, Math.min(limit, drag.left + drag.x - event.clientX));
-      drag.x = event.clientX;
-      rail.scrollLeft = drag.left;
-    }
-  });
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    rail.addEventListener(type, endDrag);
-  }
-  window.addEventListener('blur', endDrag);
+  setupRailDrag(rail, rail.id === "accessory-cards");
   prev.addEventListener('click', () => move(-1));
   next.addEventListener('click', () => move(1));
   rail.addEventListener('scroll', sync, { passive: true });

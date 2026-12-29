@@ -10,6 +10,9 @@ const defaultImage = "assets/works/work-12-01.jpg";
 const privacyVersion = "20260704a";
 
 const pageMeta = {
+  "accessory-pendant.html": ["ペンダント | 木版画アクセサリー | Kome Ume", "米鵜めえの木版画を使ったペンダントの素材、お取り扱い、保証・修理と販売のご案内。", "assets/works/list/work-26-01.jpg"],
+  "accessory-clip.html": ["イヤリング | 木版画アクセサリー | Kome Ume", "米鵜めえの木版画を使ったイヤリングの素材、お取り扱い、保証・修理と販売のご案内。", "assets/works/list/work-01-01.jpg"],
+  "accessory-pierced.html": ["ピアス | 木版画アクセサリー | Kome Ume", "米鵜めえの木版画を使ったピアスの素材、お取り扱い、保証・修理と販売のご案内。", "assets/works/list/work-13-01.jpg"],
   "index.html": ["米鵜めえ｜木版画作家・公式ポートフォリオ", "木版画作家・米鵜めえの公式ポートフォリオ。木版画を中心とした作品、展示情報、受賞歴・略歴を掲載しています。", defaultImage],
   "about.html": ["About | Kome Ume", "米鵜めえのSNSと仕事に関する連絡先。", defaultImage],
   "exhibition-2024-01-nichigei.html": ["2023年度 卒業制作展 第2期 | Kome Ume","2024年01月　『2023年度 日本大学芸術学部美術学科卒業制作展（絵画コース絵画・版画専攻）』2期（学内展示）の展示風景。","assets/exhibitions/2024-01-nichigei-1-1600.jpg"],
