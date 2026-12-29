@@ -12,6 +12,12 @@ const privacyVersion = "20260704a";
 const pageMeta = {
   "index.html": ["米鵜めえ｜木版画作家・公式ポートフォリオ", "木版画作家・米鵜めえの公式ポートフォリオ。木版画を中心とした作品、展示情報、受賞歴・略歴を掲載しています。", defaultImage],
   "about.html": ["About | Kome Ume", "米鵜めえのSNSと仕事に関する連絡先。", defaultImage],
+  "exhibition-2024-01-nichigei.html": ["2023年度 卒業制作展 第2期 | Kome Ume","2024年01月　『2023年度 日本大学芸術学部美術学科卒業制作展（絵画コース絵画・版画専攻）』2期（学内展示）の展示風景。","assets/exhibitions/2024-01-nichigei-1-1600.jpg"],
+  "exhibition-2024-03-nobiyuru.html": ["のびゆる | Kome Ume","2024年03-04月　二人展『のびゆる』（Gallery TK2）の展示風景。","assets/exhibitions/2024-03-nobiyuru-1-1600.jpg"],
+  "exhibition-2024-09-gobidai.html": ["版画五美大2024 | Kome Ume","2024年09-10月　『版画五美大2024 ポートフォリオ版画集とアートブック展』（女子美術大学美術館）の展示風景。","assets/exhibitions/2024-09-gobidai-1-1600.jpg"],
+  "exhibition-2025-09-utsukushii.html": ["美しい時間 Part 3 | Kome Ume","2025年09月　グループ展『美しい時間 Part 3』（ギャラリイK）の展示風景。","assets/exhibitions/2025-09-utsukushii-1-1600.jpg"],
+  "exhibition-2025-10-cwaj.html": ["第68回 CWAJ現代版画展 | Kome Ume","2025年10月　『第68回 CWAJ現代版画展』（代官山ヒルサイドフォーラム）の展示風景。","assets/exhibitions/2025-10-cwaj-1-1600.jpg"],
+  "exhibition-2026-01-nichigei.html": ["日本大学芸術学部美術学科 卒業制作展 第2期 | Kome Ume","2026年1月　日本大学芸術学部美術学科卒業制作展 第2期の展示風景。","assets/exhibitions/2026-01-nichigei-room-1440.jpg"],
   "exhibitions.html": ["展示アーカイブ | Kome Ume", "米鵜めえの個展・グループ展・公募展の記録。", defaultImage],
   "profile.html": ["Profile | Kome Ume", "米鵜めえの略歴、受賞歴、展示歴、学歴。", defaultImage],
   "privacy.html": ["プライバシーポリシー | Kome Ume", "Kome Umeウェブサイトにおける個人情報の取り扱いについて。", defaultImage],
