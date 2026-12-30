@@ -18,11 +18,13 @@ const t = (tag, key) => {
 for (const kind of kinds) {
   const pendant = kind === 'pendant';
   const card = home.split('class="accessory-card accessory-' + kind + '"')[1].split('</li>')[0];
-  const mock = card.slice(card.indexOf('<div class="accessory-mock"')).trim();
+  const mock = pendant ? `<div class="accessory-mock" data-reveal-image aria-hidden="true">
+            <span><img src="assets/works/list/work-26-01.jpg" alt="" loading="lazy" draggable="false"></span>
+          </div>` : card.slice(card.indexOf('<div class="accessory-mock"')).trim();
   const slides = Array.from({ length: 5 }, (_, i) => {
     const photo = 'assets/accessories/' + kind + '-' + (i + 1) + '.jpg';
     const content = fs.existsSync(path.join(root, photo))
-      ? `<img class="piece-photo" src="${photo}" alt="${ja[kind]} ${i + 1}">`
+      ? `<img class="piece-photo" src="${photo}" alt="${pendant && i === 0 ? "黄色と深緑の木版画をあしらったペンダント" : ja[kind] + " " + (i + 1)}">`
       : mock;
     return `<div class="piece-slide accessory-${kind}">${content}</div>`;
   });

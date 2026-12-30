@@ -5029,7 +5029,7 @@ main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { 
   inset: 0;
   z-index: -1;
   background: linear-gradient(180deg, #151a1cf5, #151a1cd9 45%, #151a1ca8 70%, transparent 100%),
-    url("assets/works/list/work-12-01.jpg") center 45% / cover;
+    url("assets/works/list/work-26-01.jpg") center 29% / 140% auto;
 }
 .accessory-cover h3 { font-size: 24px; }
 .accessory-cover p { font-size: 14px; line-height: 1.8; margin: 10px 0; color: inherit; }
@@ -5066,7 +5066,7 @@ main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { 
   border-radius: 50%;
 }
 .accessory-pendant .accessory-mock span { width: 34%; }
-.accessory-pendant img { aspect-ratio: 4 / 5; border-radius: 50% 50% 44% 44%; }
+.accessory-pendant .accessory-mock img { aspect-ratio: 4 / 5; border-radius: 50% 50% 44% 44%; }
 .accessory-pendant span::before {
   width: 4px;
   height: 140%;
@@ -5345,6 +5345,9 @@ a.archive-entry:is(:hover, :focus-visible) > :last-child { text-decoration-color
 }
 .piece-slide.accessory-pendant { background: #ece6da; }
 .piece-photo { display: block; width: 100%; height: 100%; object-fit: contain; }
+.accessory-card > .piece-photo { position: absolute; inset: 0; }
+.accessory-pendant .piece-photo { object-fit: cover; object-position: 75% center; }
+.accessory-pendant .piece-photo[src="assets/accessories/pendant-1.jpg"] { filter: brightness(1.13); }
 .piece-slide:nth-child(2) .accessory-mock { transform: rotate(-19deg) scale(.94); }
 .piece-slide:nth-child(3) .accessory-mock { transform: scale(1.48); }
 .piece-slide:nth-child(4) .accessory-mock { transform: rotate(24deg) scale(1.1); }
