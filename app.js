@@ -3645,6 +3645,15 @@ function setupAccessoryPreview() {
   if (!rail) return;
   setupCardRail(rail);
   setupAccessorySwipe(rail);
+  const mobile = matchMedia("(max-width: 760px)");
+  const cover = rail.querySelector(".accessory-cover");
+  const arrange = () => {
+    if (mobile.matches) rail.append(cover);
+    else rail.prepend(cover);
+    rail.scrollLeft = 0;
+  };
+  arrange();
+  mobile.addEventListener("change", arrange);
 }
 
 // Include the final right-aligned card as its own stop, even when it is less than a full step away.
