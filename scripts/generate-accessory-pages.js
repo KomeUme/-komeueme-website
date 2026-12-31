@@ -66,8 +66,8 @@ for (const kind of kinds) {
       <div>
         ${t('p', 'accessories')}
         ${t('h1', kind)}
-        ${t('p', 'acc_' + kind)}
-        ${t('p', 'acc_unique')}
+        ${t('p', 'acc_origin')}
+        ${t('p', 'acc_concept')}
         <div class="piece-purchase">
           ${t('p', 'accessories_launch')}
           <a href="https://komeume1121.base.shop/" data-reveal-text data-i18n="acc_shop">${ja.acc_shop}</a>
@@ -77,13 +77,13 @@ for (const kind of kinds) {
     <div class="piece-craft">
       <div>
         <section class="piece-row">
-          ${t('h2', 'acc_materials')}
-          ${t('p', 'acc_intro')}
+          ${t('h2', pendant ? 'acc_pendant_specs' : 'acc_materials')}
+          ${pendant ? [t('p', 'acc_pendant_wood'), t('p', 'acc_cord')].join('\n          ') : t('p', 'acc_intro')}
         </section>
         <section class="piece-row">
-          ${t('h2', 'acc_fittings')}
-          ${t('p', pendant ? 'acc_cord' : 'acc_' + kind + '_parts')}
-          ${t('p', 'acc_allergy')}
+          ${t('h2', pendant ? 'acc_pendant_metals' : 'acc_fittings')}
+          ${t('p', 'acc_' + kind + '_parts')}
+          ${t('p', pendant ? 'acc_pendant_allergy' : 'acc_allergy')}
         </section>
       </div>
       <section class="piece-film">
