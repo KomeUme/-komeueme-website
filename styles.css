@@ -5355,8 +5355,12 @@ a.archive-entry:is(:hover, :focus-visible) > :last-child { text-decoration-color
 .piece-slide.accessory-pendant { background: #ece6da; }
 .piece-photo { display: block; width: 100%; height: 100%; object-fit: contain; }
 .accessory-card > .piece-photo { position: absolute; inset: 0; }
-.accessory-pendant .piece-photo { object-fit: cover; object-position: 75% center; }
-.accessory-pendant .piece-photo[src="assets/accessories/pendant-1.jpg"] { filter: brightness(1.13); }
+.accessory-pendant .piece-photo { object-fit: cover; }
+.accessory-pendant .piece-photo[src*="pendant-1.jpg"] { object-position: 52% center; filter: brightness(1.04); }
+.accessory-pendant .piece-photo[src*="pendant-2.jpg"] { object-position: 62% center; filter: brightness(1.05); }
+.accessory-pendant .piece-photo[src*="pendant-3.jpg"] { object-position: 46% center; filter: brightness(1.08); }
+.accessory-pendant .piece-photo[src*="pendant-4.jpg"] { object-position: 84% center; filter: brightness(1.06); }
+.accessory-pendant .piece-photo[src*="pendant-5.jpg"] { object-position: 41% center; filter: brightness(1.16); }
 .piece-slide:nth-child(2) .accessory-mock { transform: rotate(-19deg) scale(.94); }
 .piece-slide:nth-child(3) .accessory-mock { transform: scale(1.48); }
 .piece-slide:nth-child(4) .accessory-mock { transform: rotate(24deg) scale(1.1); }

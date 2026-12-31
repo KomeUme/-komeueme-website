@@ -10,6 +10,13 @@ const header = home.match(/<button class="lang-switch"[^]*?<\/header>/)[0].repla
 const footer = home.slice(home.indexOf('  <footer>')).replace(/  <script src="news-data[^\n]+\n/, '');
 const link = key => 'accessory-' + key + '.html';
 const kinds = ['pendant', 'clip', 'pierced'];
+const pendantPhotos = [
+  '黄色と深緑の木版画をあしらったペンダント',
+  '革紐と黄色の柄が見えるペンダント',
+  '横向きに置いたペンダントの側面と紐の留め具',
+  '斜めから見たペンダントの厚みと和紙の柄',
+  '木版画の刷毛とペンダント'
+];
 const t = (tag, key) => {
   if (!ja[key]) throw Error('Missing key: ' + key);
   return `<${tag} data-i18n="${key}">${ja[key]}</${tag}>`;
@@ -23,8 +30,9 @@ for (const kind of kinds) {
           </div>` : card.slice(card.indexOf('<div class="accessory-mock"')).trim();
   const slides = Array.from({ length: 5 }, (_, i) => {
     const photo = 'assets/accessories/' + kind + '-' + (i + 1) + '.jpg';
+    const src = pendant && i === 0 ? photo + '?v=9950' : photo;
     const content = fs.existsSync(path.join(root, photo))
-      ? `<img class="piece-photo" src="${photo}" alt="${pendant && i === 0 ? "黄色と深緑の木版画をあしらったペンダント" : ja[kind] + " " + (i + 1)}">`
+      ? `<img class="piece-photo" src="${src}" alt="${pendant ? pendantPhotos[i] : ja[kind] + " " + (i + 1)}"${i ? ' loading="lazy"' : ''}>`
       : mock;
     return `<div class="piece-slide accessory-${kind}">${content}</div>`;
   });
