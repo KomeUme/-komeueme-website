@@ -48,6 +48,7 @@ body {
 a {
   color: inherit;
   text-decoration: none;
+  text-decoration-skip-ink: none;
 }
 
 img {
@@ -2411,8 +2412,7 @@ main {
 
 .work-detail-shop-cta:is(:hover, :focus-visible) {
   color: #515965;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  background: linear-gradient(currentColor, currentColor) center calc(50% + 0.7em) / 100% 1px no-repeat;
 }
 
 .work-detail-category-cta + .work-detail-shop {
@@ -3199,9 +3199,7 @@ footer {
   color: #858b93;
   font-size: 11px;
   line-height: 1.4;
-  text-decoration: underline;
-  text-decoration-color: rgba(133, 139, 147, 0.24);
-  text-underline-offset: 3px;
+  box-shadow: 0 1px rgba(133, 139, 147, 0.24);
 }
 
 .profile-cv-link span[aria-hidden="true"] {
@@ -3210,7 +3208,7 @@ footer {
 
 .profile-cv-link:hover {
   color: #59616b;
-  text-decoration-color: rgba(89, 97, 107, 0.58);
+  box-shadow: 0 1px rgba(89, 97, 107, 0.58);
 }
 
 .profile-accordion summary {
@@ -5406,10 +5404,14 @@ a.archive-entry:is(:hover, :focus-visible) > :last-child { text-decoration-color
 }
 .accessory-detail p + p { margin-top: 10px; }
 .piece-purchase { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
-.piece-purchase a, .piece-row a { display: inline-block; padding-block: 9px; text-decoration: underline; text-underline-offset: 5px; }
-.piece-purchase a::after, .piece-row a::after { content: " >"; margin-left: 6px; }
+.piece-purchase a, .piece-row a {
+  display: inline-block;
+  padding-block: 9px;
+  background: linear-gradient(currentColor, currentColor) left calc(100% - 12px) / 100% 1px no-repeat;
+}
+.piece-purchase a::after, .piece-row a::after { content: "\00a0\00a0>"; }
 .piece-row { grid-template-columns: 26% 1fr; padding: 28px 0; border-top: 1px solid var(--line); }
-.piece-row h2, .piece-film h2 { font-size: 19px; margin: 0; }
+.piece-film h2 { font-size: 19px; margin: 0; }
 .piece-craft {
   border-top: 1px solid var(--line);
   display: grid;
@@ -5420,13 +5422,14 @@ a.archive-entry:is(:hover, :focus-visible) > :last-child { text-decoration-color
 }
 .piece-craft .piece-row { display: block; padding: 0; border: none; }
 .piece-craft .piece-row + .piece-row { margin-top: 32px; }
-.piece-craft h2 { margin-bottom: 12px; }
-.piece-craft .piece-row h2 {
+.piece-row h2 {
+  margin: 0;
   font-size: 20px;
   font-weight: 500;
   letter-spacing: .025em;
 }
-.piece-craft .piece-row h2::after {
+.piece-craft h2 { margin-bottom: 12px; }
+.piece-row h2::after {
   content: "";
   display: block;
   width: 2em;
@@ -5531,6 +5534,6 @@ html:has(#piece-player[open]) { overflow: hidden; }
   .piece-intro figure { width: min(100%, max(260px, 36svh)); margin-inline: auto; }
   .piece-intro h1 { margin-bottom: 12px; }
   .piece-row { padding: 22px 0; }
-  .piece-row h2, .piece-film h2 { font-size: 17px; }
-  .piece-craft .piece-row h2 { font-size: 18px; }
+  .piece-film h2 { font-size: 17px; }
+  .piece-row h2 { font-size: 18px; }
 }
