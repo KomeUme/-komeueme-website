@@ -5013,7 +5013,7 @@ main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { 
 :is(.accessory-controls, .related-controls) button,
 .piece-arrow,
 .accessory-card > a::after,
-.mobile-hero-first .top-link-card::after {
+.mobile-hero-first .top-link-card.is-featured::after {
   flex: 0 0 36px;
   height: 36px;
   padding: 0 0 3px;
@@ -5343,7 +5343,7 @@ a.archive-entry:is(:hover, :focus-visible) > :last-child { text-decoration-color
 .accessory-card > a { position: absolute; inset: 0; z-index: 1; padding: inherit; }
 .accessory-card > a:focus-visible { outline-offset: -4px; }
 .accessory-card > a::after,
-.mobile-hero-first .top-link-card::after {
+.mobile-hero-first .top-link-card.is-featured::after {
   content: "›";
   position: absolute;
   right: 16px;
@@ -5357,7 +5357,7 @@ a.archive-entry:is(:hover, :focus-visible) > :last-child { text-decoration-color
   place-items: center;
 }
 
-.mobile-hero-first .top-link-card::after {
+.mobile-hero-first .top-link-card.is-featured::after {
   right: 8px;
   bottom: 7px;
   width: 20px;
@@ -5368,7 +5368,7 @@ a.archive-entry:is(:hover, :focus-visible) > :last-child { text-decoration-color
 }
 
 @media (max-width: 360px) {
-  .mobile-hero-first .top-link-card::after {
+  .mobile-hero-first .top-link-card.is-featured::after {
     right: 5px;
     bottom: 5px;
     width: 17px;
