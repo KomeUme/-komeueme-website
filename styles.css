@@ -5433,8 +5433,8 @@ a.archive-entry:is(:hover, :focus-visible) > :last-child { text-decoration-color
   letter-spacing: .025em;
 }
 .piece-craft h2 { margin-bottom: 12px; }
+.piece-craft .piece-row h2::after { content: ""; }
 .piece-row h2::after {
-  content: "";
   display: block;
   width: 2em;
   height: 1px;
@@ -5540,4 +5540,5 @@ html:has(#piece-player[open]) { overflow: hidden; }
   .piece-row { padding: 22px 0; }
   .piece-film h2 { font-size: 17px; }
   .piece-row h2 { font-size: 18px; }
+  .piece-row h2::after { content: ""; }
 }

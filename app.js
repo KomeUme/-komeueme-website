@@ -47,14 +47,8 @@ function workText(work, field) {
   return work?.[field];
 }
 
-function canUseInlineDetailImageZoom() {
-  if (!window.matchMedia) return true;
-  return window.matchMedia("(hover: hover)").matches === true
-    && window.matchMedia("(any-pointer: fine)").matches === true;
-}
-
 function attachDetailImageZoomPan(surface, image) {
-  if (!surface || !image || !canUseInlineDetailImageZoom()) return null;
+  if (!surface || !image) return null;
   if (surface.__imageZoomController) return surface.__imageZoomController;
 
   image.draggable = false;
@@ -71,6 +65,7 @@ function attachDetailImageZoomPan(surface, image) {
   let lastClientX = 0;
   let lastClientY = 0;
 
+  let gesture = null;
   const clampScale = (value) => Math.min(5, Math.max(1, value));
   const isZoomed = () => scale > 1.001;
   const isPointInsideSurface = (clientX, clientY) => {
@@ -105,6 +100,7 @@ function attachDetailImageZoomPan(surface, image) {
     applyTransform();
   };
   const reset = (keepMouseDown = false) => {
+    gesture = null;
     scale = 1;
     panX = 0;
     panY = 0;
@@ -113,6 +109,46 @@ function attachDetailImageZoomPan(surface, image) {
     if (!keepMouseDown) isMouseDown = false;
     applyTransform();
   };
+
+  // Rebase when a finger lifts so a pinch can continue as a one-finger pan.
+  const readGesture = (touches) => {
+    const [a, b = a] = touches;
+    if (!a || touches.length > 2 || (touches.length === 1 && !isZoomed())) return null;
+    return {
+      x: (a.clientX + b.clientX) / 2,
+      y: (a.clientY + b.clientY) / 2,
+      distance: Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY)
+    };
+  };
+
+  const updateTouches = (event) => {
+    gesture = readGesture(event.touches);
+    if (gesture?.distance && event.cancelable) event.preventDefault();
+  };
+  surface.addEventListener("touchstart", updateTouches, { passive: false });
+  surface.addEventListener("touchend", updateTouches, { passive: false });
+  surface.addEventListener("touchcancel", () => { gesture = null; });
+  surface.addEventListener("touchmove", (event) => {
+    if (!gesture) return;
+    const next = readGesture(event.touches);
+    if (!next) return;
+    if (event.cancelable) event.preventDefault();
+
+    const rect = image.getBoundingClientRect();
+    const ratio = gesture.distance ? next.distance / gesture.distance : 1;
+    const nextScale = clampScale(scale * ratio);
+    // Keep the point between the fingers anchored and the image inside the frame.
+    const offset = (start, end, center, pan, size, frame) => {
+      const limit = Math.max(0, (size * nextScale / scale - frame) / 2);
+      const value = pan + end - start + (center - start) * (nextScale / scale - 1);
+      return Math.min(limit, Math.max(-limit, value));
+    };
+    panX = offset(gesture.x, next.x, rect.left + rect.width / 2, panX, rect.width, surface.clientWidth);
+    panY = offset(gesture.y, next.y, rect.top + rect.height / 2, panY, rect.height, surface.clientHeight);
+    scale = nextScale;
+    gesture = next;
+    applyTransform();
+  }, { passive: false });
 
   const handleWheel = (event) => {
     const clientX = Number.isFinite(event.clientX) ? event.clientX : lastClientX;
@@ -785,14 +821,61 @@ const relatedWorkIds = {
   "52": ["50", "51", "44", "48", "43"],
 };
 
+// Visual families, independent of the gallery used for navigation.
+const relatedFamilies = [
+  "05 08 12 15 16 17 18 19 20 21 30 31", // monochrome prints
+  "01 03 07 09 10 11 14 25 27", // portraits
+  "02 04 06 13 26 28 29 32", // colour prints
+  "22 23 24 38 39 41 42 43", // illustrations
+  "33 34 35 36 37", // four-panel comics
+  "44 45 46 47 48 49 50 51 52" // animal characters
+].map(ids => new Set(ids.split(" ")));
+
+function relatedLineup(work, candidates) {
+  const original = candidates.slice(0, 5);
+  const family = relatedFamilies.find(group => group.has(work.id));
+  if (!family) return { items: original, trail: "" };
+
+  // Only card links carry the chain. Reloads and previous/next links never advance it.
+  const path = new URLSearchParams(location.search).get("via") || "";
+  const previous = getWorkDetailSourceParam() === "related" && path ? path.split(",") : [];
+  const chain = previous.length <= 3 && previous.every(id => family.has(id)) ? previous : [];
+  const trail = [...chain, work.id].slice(-3).join(",");
+  const pool = candidates.slice(5).filter(item => !family.has(item.id));
+  if (chain.length < 3 || pool.length < 3) return { items: original, trail };
+
+  const retained = original.slice().sort((a, b) => {
+    const rank = item => (family.has(item.id) ? 0 : 2) + Number(chain.includes(item.id));
+    return rank(a) - rank(b);
+  });
+  // Keep the same draw when changing language or returning via browser history.
+  const saved = history.state?.relatedDraw;
+  let extras = saved?.map(id => pool.find(item => item.id === id));
+  if (extras?.length !== 3 || !extras.every(Boolean)) {
+    extras = [];
+    while (extras.length < 3) {
+      const sameMedium = pool.filter(item => item.category === work.category);
+      const choices = sameMedium.length ? sameMedium : pool;
+      const pick = choices[Math.floor(Math.random() * choices.length)];
+      extras.push(pick);
+      pool.splice(pool.indexOf(pick), 1);
+    }
+    try {
+      history.replaceState({ ...history.state, relatedDraw: extras.map(item => item.id) }, "");
+    } catch (_) { /* Some local file previews restrict history changes. */ }
+  }
+  return { items: [retained[0], extras[0], retained[1], extras[1], extras[2]], trail };
+}
+
 function renderRelatedWorks(article, work) {
   const selected = relatedWorkIds[work.id] || [];
   const gallery = getWorkListPagePath(work);
   const byId = new Map(publishedWorks.map(item => [item.id, item]));
   const sameGallery = publishedWorks.filter(item => getWorkListPagePath(item) === gallery);
   const candidates = [...selected, ...sameGallery.map(item => item.id), ...byId.keys()];
-  const items = [...new Set(candidates)].map(id => byId.get(id))
-    .filter(item => item && item !== work && (item.image || item.images?.[0])).slice(0, 5);
+  const available = [...new Set(candidates)].map(id => byId.get(id))
+    .filter(item => item && item.id !== work.id && (item.image || item.images?.[0]));
+  const { items, trail } = relatedLineup(work, available);
   if (!items.length) return;
   let section = document.querySelector(".related-works");
   if (!section) {
@@ -812,7 +895,9 @@ function renderRelatedWorks(article, work) {
   const rail = section.querySelector(".related-grid");
   rail.innerHTML = items.map(item => {
       const image = getWorkListImagePath(item.image || item.images[0]);
-      return `<a href="${escapeHtml(getWorkDetailPagePath(item, null, "related"))}">
+      const href = getWorkDetailPagePath(item, null, "related");
+      const via = trail && relatedFamilies.some(group => group.has(work.id) && group.has(item.id)) ? "&via=" + trail : "";
+      return `<a href="${escapeHtml(href + via)}">
         ${getResponsiveListImageMarkup(image, "", ' loading="lazy"')}
         <span data-reveal-text>${escapeHtml(workText(item, "title") || item.title)}</span>
       </a>`;
@@ -3029,6 +3114,7 @@ function attachGalleryViewer() {
   let swipeStartX = 0;
   let swipeStartY = 0;
   let swipeMoved = false;
+  let lastPointerType = "";
   let lastTapTime = 0;
   let lastTapX = 0;
   let lastTapY = 0;
@@ -3146,6 +3232,7 @@ function attachGalleryViewer() {
   };
 
   const resetPointerState = () => {
+    lastTapTime = 0;
     touchPointers.clear();
     isPinching = false;
     pinchLastDistance = 0;
@@ -3282,10 +3369,15 @@ function attachGalleryViewer() {
     });
   }
 
+  const toggleViewerZoom = (event) => {
+    if (isZoomed) setZoom(false);
+    else zoomAroundPoint(1.5, event.clientX, event.clientY);
+  };
   image.addEventListener("dblclick", (event) => {
     event.preventDefault();
     event.stopPropagation();
-    setZoom(false);
+    // Touch double taps are handled on pointerup, before any synthetic dblclick.
+    if (lastPointerType !== "touch") toggleViewerZoom(event);
   });
   image.addEventListener("click", (event) => {
     if (hasMoved) {
@@ -3362,6 +3454,8 @@ function attachGalleryViewer() {
   window.addEventListener("mouseup", releaseMousePointer);
   window.addEventListener("blur", releaseMousePointer);
   viewer.addEventListener("pointerdown", (event) => {
+    lastPointerType = event.pointerType;
+    if (event.target !== image || event.pointerType !== "touch" || touchPointers.size) lastTapTime = 0;
     if (trackTouchPointer(event)) return;
     if (isPinching) return;
     if (isZoomed || event.pointerType !== "touch") return;
@@ -3370,7 +3464,7 @@ function attachGalleryViewer() {
     swipeStartX = event.clientX;
     swipeStartY = event.clientY;
     swipeMoved = false;
-    if (viewer.setPointerCapture) viewer.setPointerCapture(event.pointerId);
+    if (event.target !== image) viewer.setPointerCapture?.(event.pointerId);
   });
   viewer.addEventListener("pointermove", (event) => {
     if (event.pointerType === "touch" && touchPointers.has(event.pointerId)) {
@@ -3419,13 +3513,15 @@ function attachGalleryViewer() {
       }
       const now = Date.now();
       const tapDistance = Math.hypot(event.clientX - lastTapX, event.clientY - lastTapY);
-      if (!swipeMoved && now - lastTapTime < 300 && tapDistance < 32) {
-        setZoom(false);
-        hasMoved = true;
+      const imageTap = !swipeMoved && event.target === image;
+      if (imageTap && now - lastTapTime < 300 && tapDistance < 32) {
+        toggleViewerZoom(event);
+        swipePointerId = null;
         lastTapTime = 0;
         return;
       }
-      if (!swipeMoved) {
+      if (!imageTap) lastTapTime = 0;
+      else {
         lastTapTime = now;
         lastTapX = event.clientX;
         lastTapY = event.clientY;
@@ -3447,6 +3543,7 @@ function attachGalleryViewer() {
     swipeMoved = false;
   });
   viewer.addEventListener("pointercancel", (event) => {
+    lastTapTime = 0;
     releaseTouchPointer(event);
     if (swipePointerId !== event.pointerId) return;
     swipePointerId = null;
