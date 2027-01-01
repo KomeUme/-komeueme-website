@@ -82,6 +82,8 @@ function attachDetailImageZoomPan(surface, image) {
     image.classList.toggle("is-image-zoomed", isZoomed());
     image.classList.toggle("is-image-dragging", isDragging && isZoomed());
     surface.classList.toggle("is-image-zoomed", isZoomed());
+    if (isZoomed()) surface.style.setProperty("--zoom-shade", Math.min(0.75, (scale - 1) * 1.5));
+    else surface.style.removeProperty("--zoom-shade");
   };
   const zoomAroundPoint = (nextScale, clientX, clientY) => {
     const clampedScale = clampScale(nextScale);
@@ -210,6 +212,9 @@ function attachDetailImageZoomPan(surface, image) {
     applyTransform();
   };
 
+  window.addEventListener("keydown", event => {
+    if (event.key === "Escape" && isZoomed()) reset();
+  });
   surface.addEventListener("mousedown", startMouse);
   window.addEventListener("mousemove", moveMouse);
   window.addEventListener("mouseup", releaseMouse);
@@ -222,6 +227,7 @@ function attachDetailImageZoomPan(surface, image) {
   });
   surface.addEventListener("click", (event) => {
     if (!isZoomed() && !hasMoved) return;
+    if (event.target === surface && !hasMoved) reset();
     event.preventDefault();
     event.stopPropagation();
     hasMoved = false;
