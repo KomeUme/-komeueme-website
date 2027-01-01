@@ -5001,7 +5001,7 @@ main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { 
   align-items: flex-start;
   gap: 8px;
 }
-.accessory-head h2 small { font-size: clamp(14.5px, 1.4vw, 16px); }
+.accessory-head h2 > small { font-size: clamp(14.5px, 1.4vw, 16px); }
 .accessory-tag {
   border: 1px solid #c4c9cf;
   border-radius: 4px;
@@ -5151,8 +5151,14 @@ html[lang="ja"] .accessory-cover p { white-space: pre-line; }
   margin: 0 0 18px;
   font: 400 clamp(18px, 2vw, 24px)/1.4 "Hiragino Mincho ProN", "Yu Mincho", serif;
 }
-.archive-preview small { margin-left: 14px; color: #777d85; font: 13px Georgia, serif; }
-html[lang="en"] .archive-preview small { display: none; }
+.top-section-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.top-section-title small[lang="en"] { color: #777d85; font: 13px Georgia, serif; }
+html[lang="en"] .top-section-title small[lang="en"] { display: none; }
 .archive-preview a { display: block; text-decoration: none; color: #767c83; }
 .archive-preview h2 { color: var(--ink); }
 .archive-preview-info { display: none; }

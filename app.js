@@ -66,6 +66,13 @@ function attachDetailImageZoomPan(surface, image) {
   let lastClientY = 0;
 
   let gesture = null;
+  let tap = null;
+  let pendingTap = null;
+  const cancelTap = () => {
+    clearTimeout(pendingTap?.timer);
+    pendingTap = null;
+    tap = null;
+  };
   const clampScale = (value) => Math.min(5, Math.max(1, value));
   const isZoomed = () => scale > 1.001;
   const isPointInsideSurface = (clientX, clientY) => {
@@ -102,6 +109,7 @@ function attachDetailImageZoomPan(surface, image) {
     applyTransform();
   };
   const reset = (keepMouseDown = false) => {
+    cancelTap();
     gesture = null;
     scale = 1;
     panX = 0;
@@ -127,10 +135,45 @@ function attachDetailImageZoomPan(surface, image) {
     gesture = readGesture(event.touches);
     if (gesture?.distance && event.cancelable) event.preventDefault();
   };
-  surface.addEventListener("touchstart", updateTouches, { passive: false });
-  surface.addEventListener("touchend", updateTouches, { passive: false });
-  surface.addEventListener("touchcancel", () => { gesture = null; });
+  // Wait for a second tap before forwarding a single tap to the fullscreen viewer.
+  surface.addEventListener("touchstart", event => {
+    updateTouches(event);
+    if (event.target !== image || event.touches.length !== 1) {
+      cancelTap();
+      return;
+    }
+    const { clientX: x, clientY: y } = event.touches[0];
+    const double = pendingTap && Math.hypot(x - pendingTap.x, y - pendingTap.y) < 32;
+    cancelTap();
+    tap = { x, y, double, start: event.timeStamp };
+  }, { passive: false });
+
+  surface.addEventListener("touchend", event => {
+    updateTouches(event);
+    if (!tap || event.touches.length) return;
+    const { x, y, double, start } = tap;
+    tap = null;
+    if (event.timeStamp - start > 350) return;
+    event.preventDefault();
+    if (double) {
+      if (isZoomed()) reset();
+      else zoomAroundPoint(1.5, x, y);
+      return;
+    }
+    const timer = setTimeout(() => {
+      pendingTap = null;
+      if (image.isConnected && !isZoomed() && !document.hidden) image.click();
+    }, 300);
+    pendingTap = { x, y, timer };
+  }, { passive: false });
+  surface.addEventListener("touchcancel", () => {
+    gesture = null;
+    cancelTap();
+  });
+  window.addEventListener("pagehide", cancelTap);
   surface.addEventListener("touchmove", (event) => {
+    const finger = event.touches[0];
+    if (tap && Math.hypot(finger.clientX - tap.x, finger.clientY - tap.y) > 8) tap = null;
     if (!gesture) return;
     const next = readGesture(event.touches);
     if (!next) return;
