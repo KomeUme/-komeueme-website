@@ -486,6 +486,27 @@ main {
   align-items: flex-end;
 }
 
+.top-name-block .name-stack {
+  align-items: center;
+  gap: .48em;
+  flex-wrap: wrap;
+}
+
+.artist-latin {
+  white-space: nowrap;
+  font: 400 .48em/1.1 Baskerville, "Times New Roman", serif;
+  color: #686d75;
+  letter-spacing: .035em;
+  transform: translateY(.15em);
+}
+
+html:lang(en) .artist-latin {
+  font-size: .8em;
+  color: #34363c;
+  letter-spacing: 0;
+  transform: translateY(.04em);
+}
+
 .name-main {
   line-height: 1;
 }
@@ -4686,6 +4707,7 @@ footer {
   gap: 12px;
 }
 .mobile-hero-first .top-link-card {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4990,7 +5012,8 @@ main:has(.accessory-preview:not([hidden])) .top-notice:has(.top-notice-empty) { 
 }
 :is(.accessory-controls, .related-controls) button,
 .piece-arrow,
-.accessory-card > a::after {
+.accessory-card > a::after,
+.mobile-hero-first .top-link-card::after {
   flex: 0 0 36px;
   height: 36px;
   padding: 0 0 3px;
@@ -5319,7 +5342,8 @@ a.archive-entry:is(:hover, :focus-visible) > :last-child { text-decoration-color
 #accessory-cards.is-dragging .accessory-card { cursor: grabbing; }
 .accessory-card > a { position: absolute; inset: 0; z-index: 1; padding: inherit; }
 .accessory-card > a:focus-visible { outline-offset: -4px; }
-.accessory-card > a::after {
+.accessory-card > a::after,
+.mobile-hero-first .top-link-card::after {
   content: "›";
   position: absolute;
   right: 16px;
@@ -5331,6 +5355,25 @@ a.archive-entry:is(:hover, :focus-visible) > :last-child { text-decoration-color
   box-sizing: border-box;
   display: grid;
   place-items: center;
+}
+
+.mobile-hero-first .top-link-card::after {
+  right: 8px;
+  bottom: 7px;
+  width: 20px;
+  height: 20px;
+  font-size: 15px;
+  color: #737b83;
+  pointer-events: none;
+}
+
+@media (max-width: 360px) {
+  .mobile-hero-first .top-link-card::after {
+    right: 5px;
+    bottom: 5px;
+    width: 17px;
+    height: 17px;
+  }
 }
 
 .accessory-detail {

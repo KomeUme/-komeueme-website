@@ -2265,11 +2265,13 @@ function renderFeatureImages() {
     const category = heroCategory(work);
     cards.forEach(card => {
       const active = card.dataset.heroCategory === category;
-      // A second work in the same category still gets one gentle pulse.
-      if (transitioning && active && card.classList.contains('is-featured') && !reduced.matches) {
+      // Pulse once per slide, including consecutive works in the same category.
+      if (transitioning && active && !reduced.matches) {
         card.animate?.([
-          { offset: .5, backgroundColor: '#fafafa', borderColor: '#cdd1d6', boxShadow: 'none' }
-        ], { duration: 700, easing: 'ease-in-out' });
+          { offset: .32, backgroundColor: '#d1dee7', borderColor: '#778897' },
+          { offset: .68, backgroundColor: '#f8fafb', borderColor: '#bfc9d0' },
+          { backgroundColor: '#e8edf0', borderColor: '#89939d' }
+        ], { duration: 850, easing: 'ease-in-out' });
       }
       card.classList.toggle('is-featured', active);
       if (active) card.setAttribute('aria-current', 'true');
@@ -2309,21 +2311,38 @@ function renderFeatureImages() {
       target.onclick = () => rememberWorkListLocation(work.id, target);
     });
   };
-  const schedule = () => {
+  const interval = 4000;
+  let remaining = interval;
+  let deadline = 0;
+  let touching = false;
+  const pause = () => {
+    if (timer) remaining = Math.max(0, deadline - performance.now());
     clearTimeout(timer);
+    timer = 0;
+    progressAnimation?.pause();
+  };
+  const resume = () => {
+    if (timer || stopped || held || touching || busy || document.hidden || pool.length < 2) return;
+    if (progressAnimation) progressAnimation.play();
+    else if (progress && !reduced.matches && typeof progress.animate === 'function') {
+      progressAnimation = progress.animate([
+        { transform: 'scaleX(0)' }, { transform: 'scaleX(1)' },
+      ], { duration: interval, easing: 'linear', fill: 'forwards' });
+      progressAnimation.currentTime = interval - remaining;
+    }
+    deadline = performance.now() + remaining;
+    timer = setTimeout(() => {
+      timer = 0;
+      progressAnimation?.finish();
+      advance();
+    }, remaining);
+  };
+  const schedule = () => {
+    pause();
     progressAnimation?.cancel();
     progressAnimation = null;
-    if (!stopped && !held && !document.hidden && pool.length > 1) {
-      if (progress && !reduced.matches && typeof progress.animate === 'function') {
-        progressAnimation = progress.animate([
-          { transform: 'scaleX(0)' }, { transform: 'scaleX(1)' },
-        ], { duration: 4000, easing: 'linear', fill: 'forwards' });
-      }
-      timer = setTimeout(() => {
-        progressAnimation?.finish();
-        advance();
-      }, 4000);
-    }
+    remaining = interval;
+    resume();
   };
   const advance = async (direction = 1, manual = false) => {
     if (stopped || busy || (held && !manual) || document.hidden || pool.length < 2) return;
@@ -2457,7 +2476,8 @@ function renderFeatureImages() {
       animations = [];
       busy = false;
       moving = false;
-      schedule();
+      if (destination) schedule();
+      else resume();
     }
   };
   const on = (target, type, handler, options = {}) => target?.addEventListener(type, handler, { ...options, signal: events.signal });
@@ -2475,9 +2495,7 @@ function renderFeatureImages() {
     if (event.pointerType === 'mouse') event.preventDefault();
     held = true;
     suppressClick = false;
-    clearTimeout(timer);
-    if (moving) progressAnimation?.finish();
-    else progressAnimation?.pause();
+    pause();
     animations.forEach((animation) => animation.finish());
     pointer = {
       id: event.pointerId, x: event.clientX, y: event.clientY,
@@ -2525,21 +2543,35 @@ function renderFeatureImages() {
       finishDrag(gesture, cancelled ? 0 : steps);
     } else {
       clearDrag();
-      schedule();
+      resume();
     }
   };
+  // Native vertical scrolling cancels pointer events before the finger lifts.
+  on(link, 'touchstart', () => {
+    touching = true;
+    pause();
+  }, { passive: true });
+  const endTouch = event => {
+    if (event.targetTouches.length) return;
+    touching = false;
+    resume();
+  };
+  on(link, 'touchend', endTouch, { passive: true });
+  on(link, 'touchcancel', endTouch, { passive: true });
   on(link, 'pointerup', (event) => release(event));
   on(link, 'pointercancel', (event) => release(event, true));
   on(link, 'lostpointercapture', (event) => release(event, true));
   on(window, 'blur', () => {
+    touching = false;
     if (pointer) release({ pointerId: pointer.id }, true);
+    resume();
   });
   on(document, 'visibilitychange', () => {
     if (document.hidden) {
-      clearTimeout(timer);
-      progressAnimation?.pause();
+      touching = false;
+      pause();
       if (pointer) release({ pointerId: pointer.id }, true);
-    } else schedule();
+    } else resume();
   });
   on(link, 'keydown', (event) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
