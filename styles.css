@@ -2224,30 +2224,6 @@ html:lang(en) .artist-latin {
   -webkit-user-drag: none;
 }
 
-.work-detail-main.is-image-zoomed {
-  touch-action: none;
-}
-
-/* Keep the image clipped to its frame, with the shade covering the viewport. */
-.work-detail-main.is-image-zoomed::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 3500;
-  background: rgb(0 0 0 / var(--zoom-shade));
-  cursor: zoom-out;
-}
-
-.work-detail-main-image.is-image-zoomed {
-  position: relative;
-  z-index: 3501;
-  cursor: grab;
-}
-
-.work-detail-main-image.is-image-dragging {
-  cursor: grabbing;
-}
-
 @media (min-width: 769px) {
   .work-detail-main-image {
     max-width: 95%;

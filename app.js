@@ -47,240 +47,6 @@ function workText(work, field) {
   return work?.[field];
 }
 
-function attachDetailImageZoomPan(surface, image) {
-  if (!surface || !image) return null;
-  if (surface.__imageZoomController) return surface.__imageZoomController;
-
-  image.draggable = false;
-  let scale = 1;
-  let panX = 0;
-  let panY = 0;
-  let isDragging = false;
-  let hasMoved = false;
-  let isMouseDown = false;
-  let dragStartX = 0;
-  let dragStartY = 0;
-  let panStartX = 0;
-  let panStartY = 0;
-  let lastClientX = 0;
-  let lastClientY = 0;
-
-  let gesture = null;
-  let tap = null;
-  let pendingTap = null;
-  const cancelTap = () => {
-    clearTimeout(pendingTap?.timer);
-    pendingTap = null;
-    tap = null;
-  };
-  const clampScale = (value) => Math.min(5, Math.max(1, value));
-  const isZoomed = () => scale > 1.001;
-  const isPointInsideSurface = (clientX, clientY) => {
-    const rect = surface.getBoundingClientRect();
-    return clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
-  };
-  const applyTransform = () => {
-    if (!isZoomed()) {
-      scale = 1;
-      panX = 0;
-      panY = 0;
-    }
-    image.style.transform = `translate(${Math.round(panX)}px, ${Math.round(panY)}px) scale(${scale})`;
-    image.classList.toggle("is-image-zoomed", isZoomed());
-    image.classList.toggle("is-image-dragging", isDragging && isZoomed());
-    surface.classList.toggle("is-image-zoomed", isZoomed());
-    if (isZoomed()) surface.style.setProperty("--zoom-shade", Math.min(0.75, (scale - 1) * 1.5));
-    else surface.style.removeProperty("--zoom-shade");
-  };
-  const zoomAroundPoint = (nextScale, clientX, clientY) => {
-    const clampedScale = clampScale(nextScale);
-    if (clampedScale <= 1.001) {
-      reset(true);
-      return;
-    }
-    const rect = image.getBoundingClientRect();
-    const baseCenterX = (rect.left + rect.right) / 2 - panX;
-    const baseCenterY = (rect.top + rect.bottom) / 2 - panY;
-    const anchorX = (clientX - baseCenterX - panX) / scale;
-    const anchorY = (clientY - baseCenterY - panY) / scale;
-    scale = clampedScale;
-    panX = clientX - baseCenterX - anchorX * scale;
-    panY = clientY - baseCenterY - anchorY * scale;
-    applyTransform();
-  };
-  const reset = (keepMouseDown = false) => {
-    cancelTap();
-    gesture = null;
-    scale = 1;
-    panX = 0;
-    panY = 0;
-    isDragging = false;
-    hasMoved = false;
-    if (!keepMouseDown) isMouseDown = false;
-    applyTransform();
-  };
-
-  // Rebase when a finger lifts so a pinch can continue as a one-finger pan.
-  const readGesture = (touches) => {
-    const [a, b = a] = touches;
-    if (!a || touches.length > 2 || (touches.length === 1 && !isZoomed())) return null;
-    return {
-      x: (a.clientX + b.clientX) / 2,
-      y: (a.clientY + b.clientY) / 2,
-      distance: Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY)
-    };
-  };
-
-  const updateTouches = (event) => {
-    gesture = readGesture(event.touches);
-    if (gesture?.distance && event.cancelable) event.preventDefault();
-  };
-  // Wait for a second tap before forwarding a single tap to the fullscreen viewer.
-  surface.addEventListener("touchstart", event => {
-    updateTouches(event);
-    if (event.target !== image || event.touches.length !== 1) {
-      cancelTap();
-      return;
-    }
-    const { clientX: x, clientY: y } = event.touches[0];
-    const double = pendingTap && Math.hypot(x - pendingTap.x, y - pendingTap.y) < 32;
-    cancelTap();
-    tap = { x, y, double, start: event.timeStamp };
-  }, { passive: false });
-
-  surface.addEventListener("touchend", event => {
-    updateTouches(event);
-    if (!tap || event.touches.length) return;
-    const { x, y, double, start } = tap;
-    tap = null;
-    if (event.timeStamp - start > 350) return;
-    event.preventDefault();
-    if (double) {
-      if (isZoomed()) reset();
-      else zoomAroundPoint(1.5, x, y);
-      return;
-    }
-    const timer = setTimeout(() => {
-      pendingTap = null;
-      if (image.isConnected && !isZoomed() && !document.hidden) image.click();
-    }, 300);
-    pendingTap = { x, y, timer };
-  }, { passive: false });
-  surface.addEventListener("touchcancel", () => {
-    gesture = null;
-    cancelTap();
-  });
-  window.addEventListener("pagehide", cancelTap);
-  surface.addEventListener("touchmove", (event) => {
-    const finger = event.touches[0];
-    if (tap && Math.hypot(finger.clientX - tap.x, finger.clientY - tap.y) > 8) tap = null;
-    if (!gesture) return;
-    const next = readGesture(event.touches);
-    if (!next) return;
-    if (event.cancelable) event.preventDefault();
-
-    const rect = image.getBoundingClientRect();
-    const ratio = gesture.distance ? next.distance / gesture.distance : 1;
-    const nextScale = clampScale(scale * ratio);
-    // Keep the point between the fingers anchored and the image inside the frame.
-    const offset = (start, end, center, pan, size, frame) => {
-      const limit = Math.max(0, (size * nextScale / scale - frame) / 2);
-      const value = pan + end - start + (center - start) * (nextScale / scale - 1);
-      return Math.min(limit, Math.max(-limit, value));
-    };
-    panX = offset(gesture.x, next.x, rect.left + rect.width / 2, panX, rect.width, surface.clientWidth);
-    panY = offset(gesture.y, next.y, rect.top + rect.height / 2, panY, rect.height, surface.clientHeight);
-    scale = nextScale;
-    gesture = next;
-    applyTransform();
-  }, { passive: false });
-
-  const handleWheel = (event) => {
-    const clientX = Number.isFinite(event.clientX) ? event.clientX : lastClientX;
-    const clientY = Number.isFinite(event.clientY) ? event.clientY : lastClientY;
-    if (!isPointInsideSurface(clientX, clientY)) return;
-    const isPrimaryButtonWheel = (Number(event.buttons) & 1) === 1;
-    if (!isMouseDown && !isPrimaryButtonWheel) return;
-    isMouseDown = true;
-    lastClientX = clientX;
-    lastClientY = clientY;
-    event.preventDefault();
-    event.stopPropagation();
-    hasMoved = true;
-    const factor = Math.exp(-event.deltaY * 0.002);
-    zoomAroundPoint(scale * factor, clientX, clientY);
-  };
-
-  const startMouse = (event) => {
-    if (event.button !== 0) return;
-    const alreadyZoomed = isZoomed();
-    isMouseDown = true;
-    dragStartX = event.clientX;
-    dragStartY = event.clientY;
-    lastClientX = event.clientX;
-    lastClientY = event.clientY;
-    panStartX = panX;
-    panStartY = panY;
-    isDragging = false;
-    hasMoved = false;
-    if (alreadyZoomed) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-    image.classList.toggle("is-image-dragging", alreadyZoomed);
-  };
-
-  const moveMouse = (event) => {
-    lastClientX = event.clientX;
-    lastClientY = event.clientY;
-    if (!isMouseDown || !isZoomed()) return;
-    const dx = event.clientX - dragStartX;
-    const dy = event.clientY - dragStartY;
-    if (!isDragging && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
-      isDragging = true;
-      hasMoved = true;
-    }
-    if (!isDragging) return;
-    event.preventDefault();
-    event.stopPropagation();
-    panX = panStartX + dx;
-    panY = panStartY + dy;
-    applyTransform();
-  };
-
-  const releaseMouse = () => {
-    if (!isMouseDown && !isDragging) return;
-    isMouseDown = false;
-    isDragging = false;
-    applyTransform();
-  };
-
-  window.addEventListener("keydown", event => {
-    if (event.key === "Escape" && isZoomed()) reset();
-  });
-  surface.addEventListener("mousedown", startMouse);
-  window.addEventListener("mousemove", moveMouse);
-  window.addEventListener("mouseup", releaseMouse);
-  window.addEventListener("blur", releaseMouse);
-  window.addEventListener("wheel", handleWheel, { passive: false, capture: true });
-  surface.addEventListener("dblclick", (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    reset();
-  });
-  surface.addEventListener("click", (event) => {
-    if (!isZoomed() && !hasMoved) return;
-    if (event.target === surface && !hasMoved) reset();
-    event.preventDefault();
-    event.stopPropagation();
-    hasMoved = false;
-  }, true);
-
-  const controller = { reset, isZoomed };
-  surface.__imageZoomController = controller;
-  return controller;
-}
-
 function newsText(item, field) {
   const lang = getCurrentLang();
   if (lang === "en") {
@@ -1047,9 +813,6 @@ function renderWorkDetailPage() {
     `;
 
     const mainImage = media.querySelector("[data-work-detail-main-image]");
-    const mainArea = media.querySelector(".work-detail-main");
-    const zoomController = attachDetailImageZoomPan(mainArea, mainImage);
-    media.__imageZoomController = zoomController;
     const thumbButtons = Array.from(media.querySelectorAll("[data-work-detail-thumb]"));
     const thumbnailList = media.querySelector("[data-work-detail-thumbnails]");
     const storyPrevButton = media.querySelector("[data-story-page-prev]");
@@ -1094,7 +857,6 @@ function renderWorkDetailPage() {
     };
     const activateIndex = (index) => {
       const safeIndex = Math.min(Math.max(Number(index) || 0, 0), images.length - 1);
-      zoomController?.reset();
       if (mainImage) {
         loadDetailImage(
           encodeImageSrc(images[safeIndex]),
@@ -1243,8 +1005,6 @@ function attachWorkDetailThumbnailControls() {
     const storyPrevButton = media.querySelector("[data-story-page-prev]");
     const storyNextButton = media.querySelector("[data-story-page-next]");
     const storyPageSelect = media.querySelector("[data-story-page-select]");
-    const zoomController = media.__imageZoomController || attachDetailImageZoomPan(mainArea, mainImage);
-    media.__imageZoomController = zoomController;
     if (!thumbnailList || !mainImage || !thumbButtons.length) return;
 
     const getActiveIndex = () => {
@@ -1261,7 +1021,6 @@ function attachWorkDetailThumbnailControls() {
         media.__activateWorkDetailIndex(nextIndex);
         return;
       }
-      zoomController?.reset();
       mainImage.setAttribute("src", nextSrc);
       mainImage.setAttribute("alt", thumbImage.getAttribute("alt") || mainImage.getAttribute("alt") || "");
       mainImage.dataset.workIndex = String(nextIndex);
@@ -1318,10 +1077,6 @@ function attachWorkDetailThumbnailControls() {
       };
 
       mainArea.addEventListener("touchstart", (event) => {
-        if (zoomController?.isZoomed()) {
-          resetTouch();
-          return;
-        }
         if (event.touches.length !== 1) {
           resetTouch();
           return;
@@ -1336,10 +1091,6 @@ function attachWorkDetailThumbnailControls() {
       }, { passive: true });
 
       mainArea.addEventListener("touchmove", (event) => {
-        if (zoomController?.isZoomed()) {
-          resetTouch();
-          return;
-        }
         if (!isTrackingTouch || event.touches.length !== 1) return;
         const touch = event.touches[0];
         touchLastX = touch.clientX;
@@ -1353,10 +1104,6 @@ function attachWorkDetailThumbnailControls() {
       }, { passive: false });
 
       mainArea.addEventListener("touchend", () => {
-        if (zoomController?.isZoomed()) {
-          resetTouch();
-          return;
-        }
         if (!isTrackingTouch) return;
         const deltaX = touchLastX - touchStartX;
         const deltaY = touchLastY - touchStartY;
@@ -3136,17 +2883,8 @@ function attachGalleryViewer() {
   if (!sources.length) return;
 
   let viewer = document.querySelector(".image-viewer");
-  if (viewer?.__openWork) {
-    sources.forEach((link) => {
-      if (link.dataset.viewerBound === "true") return;
-      link.dataset.viewerBound = "true";
-      link.addEventListener("click", (event) => {
-        event.preventDefault();
-        const work = map.get(link.dataset.workId);
-        if (!work) return;
-        viewer.__openWork(work, link);
-      });
-    });
+  if (viewer?.__bindSources) {
+    viewer.__bindSources(sources);
     return;
   }
   const isNewViewer = !viewer;
@@ -3181,29 +2919,10 @@ function attachGalleryViewer() {
   let zoomScale = 1;
   let panX = 0;
   let panY = 0;
-  let isPanning = false;
-  let pointerDown = false;
-  let mouseZoomPointerId = null;
-  let hasMoved = false;
-  let dragStartX = 0;
-  let dragStartY = 0;
-  let panStartX = 0;
-  let panStartY = 0;
-  let lastMouseX = 0;
-  let lastMouseY = 0;
-  let swipePointerId = null;
-  let swipeStartX = 0;
-  let swipeStartY = 0;
-  let swipeMoved = false;
-  let lastPointerType = "";
-  let lastTapTime = 0;
-  let lastTapX = 0;
-  let lastTapY = 0;
-  const touchPointers = new Map();
-  let isPinching = false;
-  let pinchLastDistance = 0;
-  let pinchLastCenterX = 0;
-  let pinchLastCenterY = 0;
+  let pendingTap = null;
+  let gesture = null;
+  const pointers = new Map();
+  let scrollPosition = null;
   let currentWorkId = "";
   let currentWorkPage = "";
   const savedViewerState = viewer.__viewerState;
@@ -3221,33 +2940,25 @@ function attachGalleryViewer() {
 
   const syncZoomState = () => {
     image.classList.toggle("is-zoomed", isZoomed);
-    image.classList.toggle("is-panning", isPanning && isZoomed);
     if (closeBtn) closeBtn.hidden = isZoomed;
     applyImageTransform();
   };
 
-  const setZoom = (zoomed, scale = 2.5) => {
-    zoomScale = zoomed ? clampZoomScale(scale) : 1;
-    isZoomed = zoomScale > 1.01;
-    if (!isZoomed) {
-      panX = 0;
-      panY = 0;
-      isPanning = false;
-      isPinching = false;
-      image.classList.remove("is-pinching");
-    }
+  const resetZoom = () => {
+    image.style.removeProperty("width");
+    image.style.removeProperty("height");
+    image.style.removeProperty("max-width");
+    image.style.removeProperty("max-height");
+    zoomScale = 1;
+    panX = panY = 0;
+    isZoomed = false;
     syncZoomState();
   };
 
   const zoomAroundPoint = (nextScale, clientX, clientY, targetX = clientX, targetY = clientY) => {
     const clampedScale = clampZoomScale(nextScale);
     if (clampedScale <= 1.01) {
-      zoomScale = 1;
-      panX = 0;
-      panY = 0;
-      isZoomed = false;
-      isPanning = false;
-      syncZoomState();
+      resetZoom();
       return;
     }
     const rect = image.getBoundingClientRect();
@@ -3262,78 +2973,15 @@ function attachGalleryViewer() {
     syncZoomState();
   };
 
-  const isPointInsideViewerImage = (clientX, clientY) => {
-    const rect = image.getBoundingClientRect();
-    return clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
+  const cancelTap = () => {
+    clearTimeout(pendingTap?.timer);
+    pendingTap = null;
   };
-
-  const handleViewerWheel = (event) => {
-    if (!viewer.classList.contains("is-open")) return;
-    const clientX = Number.isFinite(event.clientX) && event.clientX !== 0 ? event.clientX : lastMouseX;
-    const clientY = Number.isFinite(event.clientY) && event.clientY !== 0 ? event.clientY : lastMouseY;
-    if (!isPointInsideViewerImage(clientX, clientY)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    hasMoved = true;
-    const factor = Math.exp(-event.deltaY * 0.002);
-    zoomAroundPoint(zoomScale * factor, clientX, clientY);
-  };
-
-  const trackTouchPointer = (event) => {
-    if (event.pointerType !== "touch") return false;
-    touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (touchPointers.size === 2) {
-      const points = Array.from(touchPointers.values());
-      pinchLastDistance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
-      pinchLastCenterX = (points[0].x + points[1].x) / 2;
-      pinchLastCenterY = (points[0].y + points[1].y) / 2;
-      isPinching = pinchLastDistance > 0;
-      image.classList.toggle("is-pinching", isPinching);
-      pointerDown = false;
-      isPanning = false;
-      image.classList.remove("is-panning");
-      return true;
-    }
-    return isPinching;
-  };
-
-  const releaseTouchPointer = (event) => {
-    if (event.pointerType !== "touch") return false;
-    touchPointers.delete(event.pointerId);
-    if (isPinching && touchPointers.size < 2) {
-      isPinching = false;
-      pinchLastDistance = 0;
-      pinchLastCenterX = 0;
-      pinchLastCenterY = 0;
-      image.classList.remove("is-pinching");
-      if (zoomScale <= 1.01) setZoom(false);
-      return true;
-    }
-    return false;
-  };
-
   const resetPointerState = () => {
-    lastTapTime = 0;
-    touchPointers.clear();
-    isPinching = false;
-    pinchLastDistance = 0;
-    pinchLastCenterX = 0;
-    pinchLastCenterY = 0;
-    pointerDown = false;
-    mouseZoomPointerId = null;
-    isPanning = false;
-    hasMoved = false;
-    swipePointerId = null;
-    swipeMoved = false;
+    cancelTap();
+    pointers.clear();
+    gesture = null;
     image.classList.remove("is-pinching", "is-panning");
-  };
-
-  const releaseMousePointer = () => {
-    if (!pointerDown && !isPanning) return;
-    pointerDown = false;
-    mouseZoomPointerId = null;
-    isPanning = false;
-    image.classList.remove("is-panning");
   };
 
   const hideLoading = (requestId = null) => {
@@ -3343,10 +2991,10 @@ function attachGalleryViewer() {
     if (loading) loading.classList.remove("is-visible", "is-error");
   };
 
-  const draw = () => {
+  const draw = (keepGesture = false) => {
     if (!currentImages.length) return;
-    resetPointerState();
-    setZoom(false);
+    if (!keepGesture) resetPointerState();
+    resetZoom();
     const requestId = ++loadingRequestId;
     const nextSrc = currentImages[index];
     const expectedSrc = new URL(nextSrc, document.baseURI).href;
@@ -3379,22 +3027,24 @@ function attachGalleryViewer() {
     meta.textContent = `${currentTitle}  ${index + 1}/${currentImages.length}`;
     viewer.__viewerState = { currentImages: [...currentImages], currentTitle, index };
   };
-  const open = () => {
-    setZoom(false);
+  const open = (keepGesture) => {
     viewer.classList.add("is-open");
     document.body.classList.add("viewer-open");
     document.body.style.overflow = "hidden";
-    draw();
+    draw(keepGesture);
   };
   const close = () => {
     loadingRequestId += 1;
     hideLoading();
     resetPointerState();
-    setZoom(false);
+    resetZoom();
     viewer.classList.remove("is-open");
     document.body.classList.remove("viewer-open");
     document.body.style.overflow = "";
-    if (currentWorkId) {
+    if (scrollPosition) {
+      window.scrollTo(scrollPosition);
+      scrollPosition = null;
+    } else if (currentWorkId) {
       const activeLink = document.querySelector(`.js-work-link[data-work-id="${CSS.escape(currentWorkId)}"]`);
       const card = activeLink?.closest(".work, .top-selected-item");
       if (card) {
@@ -3413,7 +3063,9 @@ function attachGalleryViewer() {
     draw();
   };
 
-  const openWork = (work, link) => {
+  const openWork = (work, link, keepGesture = false) => {
+    scrollPosition = link.matches(".js-detail-viewer-source")
+      ? { left: window.scrollX, top: window.scrollY, behavior: "instant" } : null;
     currentWorkId = String(work.id ?? "");
     currentWorkPage = link.dataset.workPage || getVersionedWorkPagePath(work);
     currentImages = work.images?.length ? work.images : [work.image];
@@ -3428,21 +3080,8 @@ function attachGalleryViewer() {
       detailBtn.textContent = uiT("viewer_detail", "詳細を見る");
     }
     viewer.__viewerState = { currentImages: [...currentImages], currentTitle, index };
-    open();
+    open(keepGesture);
   };
-  viewer.__openWork = openWork;
-
-  sources.forEach((link) => {
-    if (link.dataset.viewerBound === "true") return;
-    link.dataset.viewerBound = "true";
-    link.addEventListener("click", (event) => {
-      event.preventDefault();
-      const work = map.get(link.dataset.workId);
-      if (!work) return;
-      openWork(work, link);
-    });
-  });
-
   if (detailBtn) {
     detailBtn.addEventListener("click", () => {
       if (!currentWorkId || !currentWorkPage) return;
@@ -3450,197 +3089,154 @@ function attachGalleryViewer() {
     });
   }
 
-  const toggleViewerZoom = (event) => {
-    if (isZoomed) setZoom(false);
-    else zoomAroundPoint(1.5, event.clientX, event.clientY);
+  // Pinch starts on the page. Keep the source geometry until the first reset.
+  const enterZoom = (source) => {
+    const rect = source.getBoundingClientRect();
+    openWork(map.get(source.dataset.workId), source, true);
+    image.style.maxWidth = image.style.maxHeight = "none";
+    image.style.width = rect.width + "px";
+    image.style.height = rect.height + "px";
+    const base = image.getBoundingClientRect();
+    panX = rect.left - base.left;
+    panY = rect.top - base.top;
+    applyImageTransform();
   };
-  image.addEventListener("dblclick", (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    // Touch double taps are handled on pointerup, before any synthetic dblclick.
-    if (lastPointerType !== "touch") toggleViewerZoom(event);
-  });
-  image.addEventListener("click", (event) => {
-    if (hasMoved) {
-      hasMoved = false;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-  });
-  image.addEventListener("pointerdown", (event) => {
-    if (event.pointerType === "mouse") {
-      if (event.button !== 0) return;
-      mouseZoomPointerId = event.pointerId;
-      pointerDown = true;
-      hasMoved = false;
-      isPanning = false;
-      dragStartX = event.clientX;
-      dragStartY = event.clientY;
-      lastMouseX = event.clientX;
-      lastMouseY = event.clientY;
-      panStartX = panX;
-      panStartY = panY;
-      image.setPointerCapture(event.pointerId);
-      if (isZoomed) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
+
+  const tap = (source, point, double) => {
+    if (double) {
+      if (source) {
+        // Map the tapped detail to the fitted image, even on wide desktop layouts.
+        const rect = source.getBoundingClientRect();
+        const u = (point.x - rect.left) / rect.width;
+        const v = (point.y - rect.top) / rect.height;
+        openWork(map.get(source.dataset.workId), source);
+        const fitted = image.getBoundingClientRect();
+        zoomAroundPoint(1.5, fitted.left + u * fitted.width, fitted.top + v * fitted.height);
+      } else if (isZoomed) resetZoom();
+      else zoomAroundPoint(1.5, point.x, point.y);
       return;
     }
-    if (event.pointerType === "touch" && touchPointers.size >= 1) return;
-    if (!isZoomed || isPinching) return;
-    event.preventDefault();
-    pointerDown = true;
-    hasMoved = false;
-    isPanning = false;
-    dragStartX = event.clientX;
-    dragStartY = event.clientY;
-    panStartX = panX;
-    panStartY = panY;
-    image.setPointerCapture(event.pointerId);
-  });
-  window.addEventListener("wheel", handleViewerWheel, { passive: false, capture: true });
-  image.addEventListener("pointermove", (event) => {
-    if (event.pointerType === "mouse") {
-      lastMouseX = event.clientX;
-      lastMouseY = event.clientY;
-    }
-    if (!pointerDown || !isZoomed || isPinching) return;
-    const dx = event.clientX - dragStartX;
-    const dy = event.clientY - dragStartY;
-    if (!hasMoved && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
-      hasMoved = true;
-      isPanning = true;
-      image.classList.add("is-panning");
-    }
-    if (!hasMoved) return;
-    panX = panStartX + dx;
-    panY = panStartY + dy;
-    applyImageTransform();
-  });
-  image.addEventListener("pointerup", (event) => {
-    if (!pointerDown) return;
-    if (image.hasPointerCapture(event.pointerId)) {
-      image.releasePointerCapture(event.pointerId);
-    }
-    releaseMousePointer();
-  });
-  image.addEventListener("pointercancel", (event) => {
-    if (event.pointerId === mouseZoomPointerId) mouseZoomPointerId = null;
-    pointerDown = false;
-    isPanning = false;
-    hasMoved = false;
-    image.classList.remove("is-panning");
-  });
-  window.addEventListener("mouseup", releaseMousePointer);
-  window.addEventListener("blur", releaseMousePointer);
-  viewer.addEventListener("pointerdown", (event) => {
-    lastPointerType = event.pointerType;
-    if (event.target !== image || event.pointerType !== "touch" || touchPointers.size) lastTapTime = 0;
-    if (trackTouchPointer(event)) return;
-    if (isPinching) return;
-    if (isZoomed || event.pointerType !== "touch") return;
-    if (event.target.closest("button")) return;
-    swipePointerId = event.pointerId;
-    swipeStartX = event.clientX;
-    swipeStartY = event.clientY;
-    swipeMoved = false;
-    if (event.target !== image) viewer.setPointerCapture?.(event.pointerId);
-  });
-  viewer.addEventListener("pointermove", (event) => {
-    if (event.pointerType === "touch" && touchPointers.has(event.pointerId)) {
-      touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (isPinching && touchPointers.size >= 2) {
-        const points = Array.from(touchPointers.values()).slice(0, 2);
-        const distance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
-        if (pinchLastDistance > 0) {
-          const centerX = (points[0].x + points[1].x) / 2;
-          const centerY = (points[0].y + points[1].y) / 2;
-          zoomAroundPoint(
-            zoomScale * (distance / pinchLastDistance),
-            pinchLastCenterX,
-            pinchLastCenterY,
-            centerX,
-            centerY
-          );
-          pinchLastDistance = distance;
-          pinchLastCenterX = centerX;
-          pinchLastCenterY = centerY;
+    const timer = setTimeout(() => {
+      pendingTap = null;
+      if (document.hidden) return;
+      if (!source) close();
+      else if (source.isConnected) openWork(map.get(source.dataset.workId), source);
+    }, 300);
+    pendingTap = { ...point, source, timer };
+  };
+
+  const pair = () => {
+    const [a, b] = pointers.values();
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2,
+      distance: Math.hypot(b.x - a.x, b.y - a.y) };
+  };
+
+  const bindGestures = (surface, source = null) => {
+    surface.addEventListener("pointerdown", event => {
+      if (event.target.closest("button")) { cancelTap(); return; }
+      if (event.button !== 0) return;
+      const point = { x: event.clientX, y: event.clientY };
+      const double = pendingTap?.source === source &&
+        Math.hypot(point.x - pendingTap.x, point.y - pendingTap.y) < 32;
+      cancelTap();
+      pointers.set(event.pointerId, point);
+      surface.setPointerCapture(event.pointerId);
+      if (pointers.size === 1) {
+        gesture = { start: point, time: event.timeStamp, double, moved: false,
+          onImage: event.target === (source || image), panX, panY };
+      } else {
+        gesture.moved = true;
+        gesture.pinch = pair();
+      }
+    });
+    surface.addEventListener("pointermove", event => {
+      if (!gesture || !pointers.has(event.pointerId)) return;
+      const x = event.clientX, y = event.clientY;
+      pointers.set(event.pointerId, { x, y });
+      if (pointers.size >= 2) {
+        const before = gesture.pinch;
+        const after = pair();
+        if (!before.distance) { gesture.pinch = after; return; }
+        if (source && !viewer.classList.contains("is-open")) {
+          if (after.distance < before.distance + 3) return;
+          enterZoom(source);
+        }
+        image.classList.add("is-pinching");
+        zoomAroundPoint(zoomScale * after.distance / before.distance,
+          before.x, before.y, after.x, after.y);
+        gesture.pinch = after;
+        return;
+      }
+      const dx = x - gesture.start.x, dy = y - gesture.start.y;
+      if (Math.hypot(dx, dy) > (event.pointerType === "mouse" ? 4 : 8)) gesture.moved = true;
+      if (gesture.moved && isZoomed) {
+        image.classList.add("is-panning");
+        panX = gesture.panX + dx;
+        panY = gesture.panY + dy;
+        applyImageTransform();
+      }
+    });
+    surface.addEventListener("pointerup", event => {
+      if (!gesture || !pointers.delete(event.pointerId)) return;
+      if (pointers.size) {
+        if (pointers.size >= 2) gesture.pinch = pair();
+        else Object.assign(gesture, { start: pointers.values().next().value, panX, panY });
+        return;
+      }
+      const current = gesture;
+      gesture = null;
+      image.classList.remove("is-pinching", "is-panning");
+      const dx = event.clientX - current.start.x, dy = event.clientY - current.start.y;
+      if (current.moved || Math.hypot(dx, dy) > 8) {
+        if (!source && !current.pinch && !isZoomed && currentImages.length > 1 &&
+            Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+          if (dx < 0) next();
+          else prev();
         }
         return;
       }
+      if (event.timeStamp - current.time > 350 || (source && !current.onImage)) return;
+      tap(source, current.start, current.double && current.onImage);
+    });
+    const cancel = event => {
+      if (pointers.has(event.pointerId)) resetPointerState();
+    };
+    surface.addEventListener("pointercancel", cancel);
+    surface.addEventListener("lostpointercapture", cancel);
+    surface.addEventListener("dblclick", event => event.preventDefault());
+    surface.addEventListener("dragstart", event => event.preventDefault());
+  };
+  bindGestures(viewer);
+  viewer.__bindSources = items => items.forEach(link => {
+    if (link.dataset.viewerBound === "true") return;
+    link.dataset.viewerBound = "true";
+    const source = link.matches(".js-detail-viewer-source");
+    if (source) {
+      const surface = link.closest(".work-detail-main");
+      bindGestures(surface, link);
+      surface.addEventListener("touchmove", event => {
+        if (event.touches.length > 1 && event.cancelable) event.preventDefault();
+      }, { passive: false });
     }
-    if (swipePointerId !== event.pointerId || isZoomed) return;
-    const dx = event.clientX - swipeStartX;
-    const dy = event.clientY - swipeStartY;
-    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) swipeMoved = true;
+    link.addEventListener("click", event => {
+      event.preventDefault();
+      if (source && event.detail !== 0) return;
+      const work = map.get(link.dataset.workId);
+      if (work) openWork(work, link);
+    });
   });
-  viewer.addEventListener("pointerup", (event) => {
-    if (event.pointerType === "touch") {
-      if (releaseTouchPointer(event)) {
-        swipePointerId = null;
-        swipeMoved = false;
-        hasMoved = true;
-        return;
-      }
-      if (hasMoved) {
-        lastTapTime = 0;
-        swipePointerId = null;
-        swipeMoved = false;
-        window.setTimeout(() => {
-          hasMoved = false;
-        }, 0);
-        return;
-      }
-      const now = Date.now();
-      const tapDistance = Math.hypot(event.clientX - lastTapX, event.clientY - lastTapY);
-      const imageTap = !swipeMoved && event.target === image;
-      if (imageTap && now - lastTapTime < 300 && tapDistance < 32) {
-        toggleViewerZoom(event);
-        swipePointerId = null;
-        lastTapTime = 0;
-        return;
-      }
-      if (!imageTap) lastTapTime = 0;
-      else {
-        lastTapTime = now;
-        lastTapX = event.clientX;
-        lastTapY = event.clientY;
-      }
-    }
-    if (swipePointerId !== event.pointerId) return;
-    if (viewer.hasPointerCapture?.(event.pointerId)) {
-      viewer.releasePointerCapture(event.pointerId);
-    }
-    const dx = event.clientX - swipeStartX;
-    const dy = event.clientY - swipeStartY;
-    const isHorizontalSwipe = Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.35;
-    if (swipeMoved && isHorizontalSwipe && currentImages.length > 1) {
-      hasMoved = true;
-      if (dx < 0) next();
-      else prev();
-    }
-    swipePointerId = null;
-    swipeMoved = false;
-  });
-  viewer.addEventListener("pointercancel", (event) => {
-    lastTapTime = 0;
-    releaseTouchPointer(event);
-    if (swipePointerId !== event.pointerId) return;
-    swipePointerId = null;
-    swipeMoved = false;
-  });
+  viewer.__bindSources(sources);
+  image.addEventListener("wheel", event => {
+    event.preventDefault();
+    cancelTap();
+    if (gesture) gesture.moved = true;
+    zoomAroundPoint(zoomScale * Math.exp(-event.deltaY * .002), event.clientX, event.clientY);
+  }, { passive: false });
+  window.addEventListener("blur", resetPointerState);
+  window.addEventListener("pagehide", resetPointerState);
   nextBtn.onclick = next;
   prevBtn.onclick = prev;
   closeBtn.onclick = close;
-  viewer.addEventListener("click", (event) => {
-    if (event.target !== viewer) return;
-    if (isZoomed) {
-      setZoom(false);
-      return;
-    }
-    close();
-  });
   if (isNewViewer) {
     window.addEventListener("keydown", (event) => {
       if (!viewer.classList.contains("is-open")) return;
