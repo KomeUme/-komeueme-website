@@ -3147,6 +3147,7 @@ function attachGalleryViewer() {
       } else {
         gesture.moved = true;
         gesture.pinch = pair();
+        gesture.fitDistance = null;
       }
     });
     surface.addEventListener("pointermove", event => {
@@ -3161,8 +3162,20 @@ function attachGalleryViewer() {
           if (after.distance < before.distance + 3) return;
           enterZoom(source);
         }
+        // Count only the extra inward travel beyond fit, not the zoom-out itself.
+        const nextScale = zoomScale * after.distance / before.distance;
+        if (nextScale <= 1 && pointers.size === 2 && event.pointerType === "touch") {
+          gesture.fitDistance ??= before.distance / zoomScale;
+          const threshold = Math.min(32, Math.max(14, gesture.fitDistance * 0.16));
+          if (gesture.fitDistance - after.distance >= threshold) {
+            close();
+            return;
+          }
+        } else if (nextScale > 1.01) {
+          gesture.fitDistance = null;
+        }
         image.classList.add("is-pinching");
-        zoomAroundPoint(zoomScale * after.distance / before.distance,
+        zoomAroundPoint(nextScale,
           before.x, before.y, after.x, after.y);
         gesture.pinch = after;
         return;
